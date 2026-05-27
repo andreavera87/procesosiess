@@ -1,0 +1,66 @@
+
+{
+  "entities": {
+    "UserProfile": {
+      "title": "Perfil de Usuario",
+      "description": "Información del usuario institucional y su rol dentro del sistema DNPR.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Nombre completo del funcionario" },
+        "email": { "type": "string", "format": "email" },
+        "role": { "type": "string", "enum": ["Alta Gerencia", "Analista"] },
+        "avatarUrl": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "role"]
+    },
+    "Process": {
+      "title": "Proceso Institucional",
+      "description": "Definición de un proceso bajo la normativa GC-M01.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Nombre del proceso" },
+        "code": { "type": "string", "description": "Código único (ej. DNPR-AF-001)" },
+        "owner": { "type": "string", "description": "Dirección o dependencia dueña del proceso" },
+        "analystId": { "type": "string", "description": "UID del analista asignado" },
+        "analystName": { "type": "string", "description": "Nombre del analista asignado" },
+        "advance": { "type": "number", "minimum": 0, "maximum": 100 },
+        "status": { "type": "string", "enum": ["activo", "completado", "critico"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "code", "owner", "status", "analystId"]
+    },
+    "ProcessTask": {
+      "title": "Tarea de Proceso",
+      "description": "Hito o entrega documental de una fase específica del modelo GC-M01.",
+      "type": "object",
+      "properties": {
+        "nodeId": { "type": "number" },
+        "phase": { "type": "string", "enum": ["Identificacion", "En Levantamiento", "En Revision", "Concluido", "Aprobado"] },
+        "status": { "type": "string", "enum": ["pendiente", "aprobado", "rechazado"] },
+        "evidenceUrl": { "type": "string", "description": "Link al PDF en storage" },
+        "aiFeedback": { "type": "string", "description": "Resultado de la auditoría por IA" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["phase", "status", "nodeId"]
+    }
+  },
+  "auth": {
+    "providers": ["google.com", "password"]
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "#/entities/UserProfile",
+      "description": "Perfiles de los funcionarios del IESS."
+    },
+    "/processes/{processId}": {
+      "schema": "#/entities/Process",
+      "description": "Repositorio central de procesos institucionales."
+    },
+    "/processes/{processId}/tasks/{taskId}": {
+      "schema": "#/entities/ProcessTask",
+      "description": "Evidencias y estados de las fases de un proceso."
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "firebase": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "firebase-tools@latest",
+        "experimental:mcp",
+        "--only",
+        "auth,firestore"
+      ]
+    },
+    "Procesos": {
+      "command": "",
+      "args": []
+    },
+    "procesos": {
+      "command": "",
+      "args": []
+    }
+  }
+}

@@ -1,0 +1,60 @@
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Funciones de utilidad
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    
+    function hasRole(role) {
+      return isAuthenticated() && getUserData().role == role;
+    }
+    
+    function isAdmin() {
+      return hasRole('Alta Gerencia');
+    }
+    
+    function isAnalyst() {
+      return hasRole('Analista');
+    }
+
+    // Reglas para Perfiles de Usuario
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+      allow update: if isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Reglas para Procesos
+    match /processes/{processId} {
+      allow read: if isAuthenticated();
+      
+      // Solo Alta Gerencia o el Analista asignado pueden editar el proceso
+      allow create: if isAdmin();
+      allow update: if isAdmin() || (isAnalyst() && resource.data.analystId == request.auth.uid);
+      allow delete: if isAdmin();
+
+      // Reglas para Tareas de cada Proceso
+      match /tasks/{taskId} {
+        allow read: if isAuthenticated();
+        
+        // El analista asignado al proceso padre puede gestionar sus tareas
+        allow write: if isAdmin() || (
+          isAnalyst() && 
+          get(/databases/$(database)/documents/processes/$(processId)).data.analystId == request.auth.uid
+        );
+      }
+    }
+
+    // Denegar acceso por defecto a cualquier otra ruta no especificada
+    match /{path=**} {
+      allow read, write: if isAdmin();
+    }
+  }
+}
