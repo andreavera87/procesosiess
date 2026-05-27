@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "UserProfile": {
@@ -48,7 +49,7 @@
     "providers": ["google.com", "password"]
   },
   "firestore": {
-    "/users/{userId}": {
+    "/usuarios/{usuarioId}": {
       "schema": "#/backend/entities/UserProfile",
       "description": "Perfiles de los funcionarios."
     },

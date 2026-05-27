@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useForm } from "react-hook-form"
@@ -37,17 +38,18 @@ export function UserForm({ onSuccess }: { onSuccess?: () => void }) {
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setLoading(true)
     try {
-      const userRef = doc(db, "users", values.email.replace(".", "_"))
+      // Usamos el email directamente como el ID del documento
+      const userRef = doc(db, "usuarios", values.email.toLowerCase())
       await setDoc(userRef, {
         ...values,
         updatedAt: serverTimestamp(),
       })
       
-      toast({ title: "Usuario creado", description: "El funcionario ha sido registrado con éxito." })
+      toast({ title: "Usuario registrado", description: `El funcionario ${values.email} ha sido añadido.` })
       form.reset()
       onSuccess?.()
     } catch (error) {
-      toast({ title: "Error", description: "No se pudo crear el usuario.", variant: "destructive" })
+      toast({ title: "Error", description: "No se pudo registrar en Firestore.", variant: "destructive" })
     } finally {
       setLoading(false)
     }
@@ -63,6 +65,17 @@ export function UserForm({ onSuccess }: { onSuccess?: () => void }) {
             <FormItem>
               <FormLabel className="text-[10px] font-black uppercase tracking-widest">Nombre Completo</FormLabel>
               <FormControl><Input placeholder="Ej. Juan Pérez" {...field} className="h-10 text-xs" /></FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="email"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className="text-[10px] font-black uppercase tracking-widest">Correo Institucional (ID)</FormLabel>
+              <FormControl><Input type="email" placeholder="usuario@iess.gob.ec" {...field} className="h-10 text-xs" /></FormControl>
               <FormMessage />
             </FormItem>
           )}
@@ -100,17 +113,6 @@ export function UserForm({ onSuccess }: { onSuccess?: () => void }) {
             )}
           />
         </div>
-        <FormField
-          control={form.control}
-          name="email"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="text-[10px] font-black uppercase tracking-widest">Correo Institucional</FormLabel>
-              <FormControl><Input type="email" placeholder="usuario@iess.gob.ec" {...field} className="h-10 text-xs" /></FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
         <Button type="submit" className="w-full bg-primary font-black uppercase text-[10px] tracking-widest h-11" disabled={loading}>
           {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Guardar Funcionario"}
         </Button>

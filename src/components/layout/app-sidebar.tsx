@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -18,16 +19,17 @@ import {
 } from "@/components/ui/sidebar"
 import { currentUser } from "@/lib/mock-data"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { cn } from "@/lib/utils"
 
 const navigation = [
   { name: 'Dashboard', href: '/admin', icon: LayoutDashboard },
   { name: 'Procesos', href: '/admin/procesos', icon: ClipboardList },
+  { name: 'Usuarios', href: '/admin/usuarios', icon: Users },
   { name: 'Documentos', href: '/admin/documentos', icon: FileText },
   { name: 'Reportes', href: '/admin/reportes', icon: BarChart3 },
 ]
 
 const adminItems = [
-  { name: 'Usuarios', href: '/admin/usuarios', icon: Users },
   { name: 'Dependencias', href: '/admin/dependencias', icon: Building2 },
 ]
 
@@ -115,8 +117,4 @@ export function AppSidebar() {
       </SidebarFooter>
     </Sidebar>
   )
-}
-
-function cn(...inputs: any[]) {
-  return inputs.filter(Boolean).join(" ")
 }
