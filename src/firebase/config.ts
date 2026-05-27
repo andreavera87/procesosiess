@@ -2,11 +2,11 @@
 'use client';
 
 export const firebaseConfig = {
-  apiKey: "AIzaSyDSgcAVyL9Phnjj1NVAM8_9DLEifpWXUo8",
-  authDomain: "procesos-iess.firebaseapp.com",
-  projectId: "procesos-iess",
-  storageBucket: "procesos-iess.firebasestorage.app",
-  messagingSenderId: "450568837203",
-  appId: "1:450568837203:web:d5ae7d1af1f30a41f64ea6",
-  measurementId: "G-JB605MY1MC"
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID,
 };
