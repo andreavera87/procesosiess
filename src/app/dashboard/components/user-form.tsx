@@ -1,0 +1,122 @@
+"use client"
+
+import { useForm } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
+import * as z from "zod"
+import { Button } from "@/components/ui/button"
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
+import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { useFirestore } from "@/firebase"
+import { doc, setDoc, serverTimestamp } from "firebase/firestore"
+import { useToast } from "@/hooks/use-toast"
+import { Loader2 } from "lucide-react"
+import { useState } from "react"
+
+const formSchema = z.object({
+  name: z.string().min(2, "Nombre demasiado corto"),
+  email: z.string().email("Email inválido"),
+  identification: z.string().min(5, "Identificación requerida"),
+  role: z.enum(["Alta Gerencia", "Analista", "Inspector"]),
+  status: z.enum(["ACTIVO", "INACTIVO"]),
+})
+
+export function UserForm({ onSuccess }: { onSuccess?: () => void }) {
+  const db = useFirestore()
+  const { toast } = useToast()
+  const [loading, setLoading] = useState(false)
+
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      status: "ACTIVO",
+      role: "Analista",
+    },
+  })
+
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    setLoading(true)
+    try {
+      // Nota: En un entorno real, aquí también deberías crear el usuario en Auth
+      // Pero para este MVP creamos el documento de perfil
+      const userRef = doc(db, "users", values.email.replace(".", "_"))
+      await setDoc(userRef, {
+        ...values,
+        updatedAt: serverTimestamp(),
+      })
+      
+      toast({ title: "Usuario creado", description: "El funcionario ha sido registrado con éxito." })
+      form.reset()
+      onSuccess?.()
+    } catch (error) {
+      toast({ title: "Error", description: "No se pudo crear el usuario.", variant: "destructive" })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 pt-4">
+        <FormField
+          control={form.control}
+          name="name"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Nombre Completo</FormLabel>
+              <FormControl><Input placeholder="Ej. Juan Pérez" {...field} /></FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <div className="grid grid-cols-2 gap-4">
+          <FormField
+            control={form.control}
+            name="identification"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Identificación</FormLabel>
+                <FormControl><Input placeholder="172xxxxxxx" {...field} /></FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="role"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Rol Asignado</FormLabel>
+                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <FormControl>
+                    <SelectTrigger><SelectValue placeholder="Seleccione" /></SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem value="Alta Gerencia">Alta Gerencia</SelectItem>
+                    <SelectItem value="Analista">Analista</SelectItem>
+                    <SelectItem value="Inspector">Inspector</SelectItem>
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+        <FormField
+          control={form.control}
+          name="email"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Correo Institucional</FormLabel>
+              <FormControl><Input type="email" placeholder="usuario@iess.gob.ec" {...field} /></FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <Button type="submit" className="w-full bg-primary" disabled={loading}>
+          {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Guardar Funcionario"}
+        </Button>
+      </form>
+    </Form>
+  )
+}

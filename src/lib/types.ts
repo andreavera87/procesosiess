@@ -22,7 +22,7 @@ export interface Process {
   tasks: ProcessTask[];
 }
 
-export type UserRole = 'Alta Gerencia' | 'Analista';
+export type UserRole = 'Alta Gerencia' | 'Analista' | 'Inspector';
 
 export interface User {
   id: string;
@@ -30,4 +30,24 @@ export interface User {
   email: string;
   role: UserRole;
   avatarUrl?: string;
+  identification?: string;
+  status?: 'ACTIVO' | 'INACTIVO';
+}
+
+export interface Client {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  address: string;
+}
+
+export interface WorkOrder {
+  id: string;
+  code: string;
+  clientId: string;
+  inspectorId: string;
+  status: 'PENDIENTE' | 'EN_PROCESO' | 'COMPLETADA';
+  createdAt: string;
+  description: string;
 }

@@ -4,8 +4,11 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { MOCK_PROCESSES } from "@/lib/mock-data"
 import { StatusBadge } from "@/components/procesos/status-badge"
 import { Separator } from "@/components/ui/separator"
-import { TrendingUp, AlertCircle, CheckCircle2, LayoutGrid, ArrowUpRight } from "lucide-react"
+import { TrendingUp, AlertCircle, CheckCircle2, ArrowUpRight, ShieldCheck } from "lucide-react"
 import Link from "next/link"
+import { cn } from "@/lib/utils"
+import { Progress } from "@/components/ui/progress"
+import { QuickActions } from "./components/quick-actions"
 
 export default function DashboardPage() {
   const stats = [
@@ -24,9 +27,7 @@ export default function DashboardPage() {
             <Separator orientation="vertical" className="h-4 mx-2" />
             <h2 className="text-sm font-bold tracking-tight uppercase text-muted-foreground">Tablero Estratégico</h2>
           </div>
-          <div className="text-[10px] font-bold text-primary bg-primary/10 px-3 py-1 rounded-full uppercase">
-            Dirección Nacional de Procesos
-          </div>
+          <QuickActions />
         </header>
 
         <div className="flex-1 space-y-8 p-8 max-w-7xl mx-auto w-full">
@@ -53,7 +54,7 @@ export default function DashboardPage() {
               <CardHeader className="flex flex-row items-center justify-between">
                 <div>
                   <CardTitle>Portafolio Institucional</CardTitle>
-                  <CardDescription>Procesos prioritarios para el ciclo 2024</CardDescription>
+                  <CardDescription>Procesos prioritarios bajo control normativo</CardDescription>
                 </div>
                 <Link href="/procesos" className="text-xs font-bold text-primary hover:underline flex items-center gap-1">
                   Ver todos <ArrowUpRight className="size-3" />
@@ -89,36 +90,44 @@ export default function DashboardPage() {
 
             <Card className="md:col-span-3 border-none shadow-md bg-primary text-primary-foreground">
               <CardHeader>
-                <CardTitle className="text-white">Auditoría GC-M01</CardTitle>
-                <CardDescription className="text-white/70">Estado de validación por IA</CardDescription>
+                <CardTitle className="text-white flex items-center gap-2">
+                  <ShieldCheck className="size-5" /> Auditoría GC-M01
+                </CardTitle>
+                <CardDescription className="text-white/70">Estado de validación por Inteligencia Artificial</CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="p-4 bg-white/10 rounded-xl border border-white/20">
                   <p className="text-xs font-bold uppercase tracking-widest opacity-80">Efectividad Global</p>
                   <h4 className="text-4xl font-black mt-1">94.2%</h4>
                   <p className="text-[10px] mt-2 leading-relaxed opacity-70">
-                    Porcentaje de documentos que superan la validación técnica en el primer intento.
+                    Porcentaje de documentos que superan la validación técnica institucional.
                   </p>
                 </div>
                 
-                <div className="space-y-3">
-                  <div className="flex justify-between items-center text-xs">
-                    <span>Identificación</span>
-                    <span className="font-bold">100%</span>
+                <div className="space-y-4">
+                  <div className="space-y-1">
+                    <div className="flex justify-between items-center text-[10px] uppercase font-bold tracking-tighter">
+                      <span>Identificación (ACI)</span>
+                      <span>100%</span>
+                    </div>
+                    <Progress value={100} className="h-1 bg-white/20" />
                   </div>
-                  <Progress value={100} className="h-1 bg-white/20" />
                   
-                  <div className="flex justify-between items-center text-xs">
-                    <span>En Levantamiento</span>
-                    <span className="font-bold">85%</span>
+                  <div className="space-y-1">
+                    <div className="flex justify-between items-center text-[10px] uppercase font-bold tracking-tighter">
+                      <span>Levantamiento (BPMN)</span>
+                      <span>85%</span>
+                    </div>
+                    <Progress value={85} className="h-1 bg-white/20" />
                   </div>
-                  <Progress value={85} className="h-1 bg-white/20" />
 
-                  <div className="flex justify-between items-center text-xs">
-                    <span>Aprobado Final</span>
-                    <span className="font-bold">12%</span>
+                  <div className="space-y-1">
+                    <div className="flex justify-between items-center text-[10px] uppercase font-bold tracking-tighter">
+                      <span>Aprobación Final</span>
+                      <span>12%</span>
+                    </div>
+                    <Progress value={12} className="h-1 bg-white/20" />
                   </div>
-                  <Progress value={12} className="h-1 bg-white/20" />
                 </div>
               </CardContent>
             </Card>
@@ -128,6 +137,3 @@ export default function DashboardPage() {
     </SidebarProvider>
   )
 }
-
-import { cn } from "@/lib/utils"
-import { Progress } from "@/components/ui/progress"

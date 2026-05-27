@@ -1,4 +1,3 @@
-
 {
   "entities": {
     "UserProfile": {
@@ -6,44 +5,43 @@
       "description": "Información del usuario institucional y su rol dentro del sistema DNPR.",
       "type": "object",
       "properties": {
-        "name": { "type": "string", "description": "Nombre completo del funcionario" },
+        "name": { "type": "string", "description": "Nombre completo" },
         "email": { "type": "string", "format": "email" },
-        "role": { "type": "string", "enum": ["Alta Gerencia", "Analista"] },
+        "role": { "type": "string", "enum": ["Alta Gerencia", "Analista", "Inspector"] },
+        "identification": { "type": "string", "description": "DNI o Cédula" },
         "avatarUrl": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVO", "INACTIVO"] },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["name", "email", "role"]
+    },
+    "WorkOrder": {
+      "title": "Orden de Trabajo",
+      "description": "Asignación técnica para inspección o levantamiento.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "clientId": { "type": "string" },
+        "inspectorId": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDIENTE", "EN_PROCESO", "COMPLETADA"] },
+        "description": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "clientId", "inspectorId", "status"]
     },
     "Process": {
       "title": "Proceso Institucional",
       "description": "Definición de un proceso bajo la normativa GC-M01.",
       "type": "object",
       "properties": {
-        "name": { "type": "string", "description": "Nombre del proceso" },
-        "code": { "type": "string", "description": "Código único (ej. DNPR-AF-001)" },
-        "owner": { "type": "string", "description": "Dirección o dependencia dueña del proceso" },
-        "analystId": { "type": "string", "description": "UID del analista asignado" },
-        "analystName": { "type": "string", "description": "Nombre del analista asignado" },
-        "advance": { "type": "number", "minimum": 0, "maximum": 100 },
-        "status": { "type": "string", "enum": ["activo", "completado", "critico"] },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "updatedAt": { "type": "string", "format": "date-time" }
+        "name": { "type": "string" },
+        "code": { "type": "string" },
+        "owner": { "type": "string" },
+        "analystId": { "type": "string" },
+        "advance": { "type": "number" },
+        "status": { "type": "string", "enum": ["activo", "completado", "critico"] }
       },
       "required": ["name", "code", "owner", "status", "analystId"]
-    },
-    "ProcessTask": {
-      "title": "Tarea de Proceso",
-      "description": "Hito o entrega documental de una fase específica del modelo GC-M01.",
-      "type": "object",
-      "properties": {
-        "nodeId": { "type": "number" },
-        "phase": { "type": "string", "enum": ["Identificacion", "En Levantamiento", "En Revision", "Concluido", "Aprobado"] },
-        "status": { "type": "string", "enum": ["pendiente", "aprobado", "rechazado"] },
-        "evidenceUrl": { "type": "string", "description": "Link al PDF en storage" },
-        "aiFeedback": { "type": "string", "description": "Resultado de la auditoría por IA" },
-        "updatedAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["phase", "status", "nodeId"]
     }
   },
   "auth": {
@@ -51,16 +49,16 @@
   },
   "firestore": {
     "/users/{userId}": {
-      "schema": "#/entities/UserProfile",
-      "description": "Perfiles de los funcionarios del IESS."
+      "schema": "#/backend/entities/UserProfile",
+      "description": "Perfiles de los funcionarios."
+    },
+    "/work_orders/{orderId}": {
+      "schema": "#/backend/entities/WorkOrder",
+      "description": "Registro de órdenes de trabajo técnicas."
     },
     "/processes/{processId}": {
-      "schema": "#/entities/Process",
-      "description": "Repositorio central de procesos institucionales."
-    },
-    "/processes/{processId}/tasks/{taskId}": {
-      "schema": "#/entities/ProcessTask",
-      "description": "Evidencias y estados de las fases de un proceso."
+      "schema": "#/backend/entities/Process",
+      "description": "Procesos institucionales GC-M01."
     }
   }
 }
