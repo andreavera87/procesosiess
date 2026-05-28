@@ -7,17 +7,15 @@ import { useAuth, useUser } from "@/firebase"
 import { Loader2, ShieldCheck } from "lucide-react"
 
 export default function Home() {
-  const { auth } = useAuth()
+  const auth = useAuth() // Corrección: useAuth devuelve el objeto Auth directamente
   const { user, loading } = useUser(auth)
   const router = useRouter()
 
   useEffect(() => {
     if (!loading) {
       if (user && user.email?.endsWith("@iess.gob.ec")) {
-        // Si el usuario está autenticado y tiene correo institucional, va al admin
         router.replace("/admin")
       } else {
-        // En cualquier otro caso (no logueado o correo no institucional), va al login
         router.replace("/login")
       }
     }

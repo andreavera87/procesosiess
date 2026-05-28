@@ -10,15 +10,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { ShieldCheck, LogIn, AlertCircle, Loader2, ArrowRight } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { ASSETS } from "@/app/lib/assets"
+import { isFirebaseConfigValid } from "@/firebase/config"
 
 export default function LoginPage() {
-  const { auth } = useAuth()
+  const auth = useAuth() // Corrección: useAuth devuelve el objeto Auth directamente
   const { user } = useUser(auth)
   const router = useRouter()
   const { toast } = useToast()
   const [loading, setLoading] = useState(false)
 
-  // Redirigir si ya está logueado con correo institucional
   useEffect(() => {
     if (user && user.email?.endsWith("@iess.gob.ec")) {
       router.push("/admin")
@@ -26,11 +26,20 @@ export default function LoginPage() {
   }, [user, router])
 
   const handleGoogleLogin = async () => {
+    if (!isFirebaseConfigValid()) {
+      toast({
+        variant: "destructive",
+        title: "Error de Configuración",
+        description: "Faltan las credenciales de Firebase en el archivo .env. Por favor, revísalas.",
+      })
+      return
+    }
+
     if (!auth) {
       toast({
         variant: "destructive",
         title: "Error de Sistema",
-        description: "Firebase no se ha inicializado. Verifica tu conexión.",
+        description: "El servicio de autenticación no está disponible. Reintenta en unos segundos.",
       })
       return
     }
@@ -50,7 +59,6 @@ export default function LoginPage() {
         })
         router.push("/admin")
       } else {
-        // Si el correo no es institucional, cerramos la sesión inmediatamente
         await signOut(auth)
         toast({
           variant: "destructive",
@@ -60,10 +68,18 @@ export default function LoginPage() {
       }
     } catch (error: any) {
       console.error("Login Error:", error)
+      let errorMessage = "No se pudo completar el inicio de sesión con Google."
+      
+      if (error.code === 'auth/popup-closed-by-user') {
+        errorMessage = "Cerraste la ventana de Google antes de terminar."
+      } else if (error.code === 'auth/unauthorized-domain') {
+        errorMessage = "Este dominio no está autorizado en Firebase Console."
+      }
+
       toast({
         variant: "destructive",
         title: "Error de Autenticación",
-        description: "No se pudo completar el inicio de sesión con Google.",
+        description: errorMessage,
       })
     } finally {
       setLoading(false)
