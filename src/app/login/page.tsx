@@ -11,8 +11,6 @@ import { ShieldCheck, LogIn, AlertCircle, Loader2, ArrowRight } from "lucide-rea
 import { useToast } from "@/hooks/use-toast"
 import { ASSETS } from "@/app/lib/assets"
 
-const ALLOWED_EMAILS = ["andrea.verap@iess.gob.ec"]
-
 export default function LoginPage() {
   const { auth } = useAuth()
   const { user } = useUser(auth)
@@ -20,9 +18,9 @@ export default function LoginPage() {
   const { toast } = useToast()
   const [loading, setLoading] = useState(false)
 
-  // Redirigir si ya está logueado como Andrea
+  // Redirigir si ya está logueado con correo institucional
   useEffect(() => {
-    if (user && user.email === "andrea.verap@iess.gob.ec") {
+    if (user && user.email?.endsWith("@iess.gob.ec")) {
       router.push("/admin")
     }
   }, [user, router])
@@ -45,18 +43,19 @@ export default function LoginPage() {
       const result = await signInWithPopup(auth, provider)
       const loggedUser = result.user
 
-      if (loggedUser.email && ALLOWED_EMAILS.includes(loggedUser.email)) {
+      if (loggedUser.email && loggedUser.email.endsWith("@iess.gob.ec")) {
         toast({
           title: "Acceso Autorizado",
-          description: `Bienvenida, ${loggedUser.displayName || 'Andrea'}.`,
+          description: `Bienvenido/a, ${loggedUser.displayName || 'Funcionario'}.`,
         })
         router.push("/admin")
       } else {
+        // Si el correo no es institucional, cerramos la sesión inmediatamente
         await signOut(auth)
         toast({
           variant: "destructive",
           title: "Acceso Denegado",
-          description: "Esta cuenta no tiene permisos para este sistema.",
+          description: "Solo se permite el acceso con cuentas institucionales @iess.gob.ec",
         })
       }
     } catch (error: any) {
@@ -64,7 +63,7 @@ export default function LoginPage() {
       toast({
         variant: "destructive",
         title: "Error de Autenticación",
-        description: "Error al conectar con Google. Revisa la consola de Firebase.",
+        description: "No se pudo completar el inicio de sesión con Google.",
       })
     } finally {
       setLoading(false)
@@ -110,7 +109,7 @@ export default function LoginPage() {
               <AlertCircle className="size-5 text-amber-600 shrink-0" />
             </div>
             <p className="text-xs text-slate-600 leading-relaxed font-semibold">
-              Sistema restringido. Solo personal autorizado mediante cuenta institucional @iess.gob.ec puede ingresar.
+              Sistema restringido. Solo personal con cuenta institucional @iess.gob.ec puede ingresar mediante Google.
             </p>
           </div>
 

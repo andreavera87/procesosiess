@@ -12,18 +12,12 @@ export default function Home() {
   const router = useRouter()
 
   useEffect(() => {
-    // Si ya no está cargando el estado de auth
     if (!loading) {
-      if (user) {
-        // Si hay usuario, verificamos si es Andrea
-        if (user.email === "andrea.verap@iess.gob.ec") {
-          router.replace("/admin")
-        } else {
-          // Si no es Andrea, lo mandamos al login para que vea el mensaje de restricción
-          router.replace("/login")
-        }
+      if (user && user.email?.endsWith("@iess.gob.ec")) {
+        // Si el usuario está autenticado y tiene correo institucional, va al admin
+        router.replace("/admin")
       } else {
-        // Si no hay usuario en absoluto, al login
+        // En cualquier otro caso (no logueado o correo no institucional), va al login
         router.replace("/login")
       }
     }
@@ -40,7 +34,7 @@ export default function Home() {
       
       <div className="text-center space-y-2">
         <p className="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400 animate-pulse">
-          SISTEMA DNPR • VALIDANDO ACCESO
+          SISTEMA DNPR • VALIDANDO ACCESO INSTITUCIONAL
         </p>
         <div className="flex justify-center gap-1">
           <span className="size-1 bg-primary rounded-full animate-bounce [animation-delay:-0.3s]" />
