@@ -1,3 +1,5 @@
+"use client"
+
 import { AppSidebar } from "@/components/layout/app-sidebar"
 import { SidebarProvider, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
@@ -12,9 +14,9 @@ import { QuickActions } from "./components/quick-actions"
 
 export default function AdminDashboardPage() {
   const stats = [
-    { label: 'Procesos Activos', value: '42', icon: TrendingUp, color: 'text-primary' },
-    { label: 'Críticos (CAIR)', value: '08', icon: AlertCircle, color: 'text-accent' },
-    { label: 'Aprobados GC-M01', value: '15', icon: CheckCircle2, color: 'text-green-600' },
+    { label: 'Procesos Activos', value: '42', icon: TrendingUp, color: 'text-primary', filter: 'activo' },
+    { label: 'Críticos (CAIR)', value: '08', icon: AlertCircle, color: 'text-accent', filter: 'critico' },
+    { label: 'Aprobados GC-M01', value: '15', icon: CheckCircle2, color: 'text-green-600', filter: 'completado' },
   ]
 
   return (
@@ -33,19 +35,21 @@ export default function AdminDashboardPage() {
         <div className="flex-1 space-y-8 p-8 max-w-7xl mx-auto w-full">
           <section className="grid gap-6 md:grid-cols-3">
             {stats.map((stat) => (
-              <Card key={stat.label} className="border-none shadow-md overflow-hidden group hover:shadow-lg transition-all">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">{stat.label}</p>
-                      <h3 className="text-3xl font-black mt-1 tracking-tight">{stat.value}</h3>
+              <Link key={stat.label} href={`/admin/procesos?status=${stat.filter}`}>
+                <Card className="border-none shadow-md overflow-hidden group hover:shadow-lg transition-all cursor-pointer">
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">{stat.label}</p>
+                        <h3 className="text-3xl font-black mt-1 tracking-tight">{stat.value}</h3>
+                      </div>
+                      <div className={cn("p-3 rounded-xl bg-muted group-hover:bg-primary/10 transition-colors", stat.color)}>
+                        <stat.icon className="size-6" />
+                      </div>
                     </div>
-                    <div className={cn("p-3 rounded-xl bg-muted group-hover:bg-primary/10 transition-colors", stat.color)}>
-                      <stat.icon className="size-6" />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+                  </CardContent>
+                </Card>
+              </Link>
             ))}
           </section>
 
