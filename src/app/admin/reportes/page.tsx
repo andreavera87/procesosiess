@@ -1,9 +1,12 @@
+
 import { AppSidebar } from "@/components/layout/app-sidebar"
 import { SidebarProvider, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar"
 import { Separator } from "@/components/ui/separator"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { BarChart3, Download, Calendar } from "lucide-react"
 import { Button } from "@/components/ui/button"
+
+export const dynamic = 'force-dynamic';
 
 export default function ReportesPage() {
   return (

@@ -1,3 +1,4 @@
+
 import { AppSidebar } from "@/components/layout/app-sidebar"
 import { SidebarProvider, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar"
 import { Separator } from "@/components/ui/separator"
@@ -6,6 +7,8 @@ import { FileText, Download, Eye, Search, Filter } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+
+export const dynamic = 'force-dynamic';
 
 export default function DocumentosPage() {
   const docs = [
@@ -53,7 +56,7 @@ export default function DocumentosPage() {
                     <TableHead className="px-8 text-[10px] font-black uppercase tracking-widest">Nombre del Archivo</TableHead>
                     <TableHead className="text-[10px] font-black uppercase tracking-widest">Tipo</TableHead>
                     <TableHead className="text-[10px] font-black uppercase tracking-widest">Tamaño</TableHead>
-                    <TableHead className="text-[10px] font-black uppercase tracking-widest">Fecha</TableHead>
+                    <TableHead className="text-[10px) font-black uppercase tracking-widest">Fecha</TableHead>
                     <TableHead className="text-right px-8 text-[10px] font-black uppercase tracking-widest">Acciones</TableHead>
                   </TableRow>
                 </TableHeader>
