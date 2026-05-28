@@ -78,8 +78,6 @@ export default function LoginPage() {
       } else if (error.message?.includes('access_not_configured') || error.code?.includes('operation-not-allowed')) {
         title = "Bloqueo Institucional"
         description = "Tu administrador de TI debe autorizar esta App en Google Workspace (Error 400)."
-      } else if (error.code === 'auth/api-key-not-valid') {
-        description = "La API Key de Firebase es inválida. Verifica tu archivo .env."
       }
 
       toast({

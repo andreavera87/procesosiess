@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -38,11 +39,13 @@ const adminItems = [
 export function AppSidebar() {
   const pathname = usePathname()
   const router = useRouter()
-  const { auth } = useAuth()
+  const auth = useAuth()
 
   const handleLogout = async () => {
-    await signOut(auth)
-    router.push("/login")
+    if (auth) {
+      await signOut(auth)
+      router.push("/login")
+    }
   }
 
   return (
