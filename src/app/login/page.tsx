@@ -7,7 +7,7 @@ import { useAuth, useUser } from "@/firebase"
 import { GoogleAuthProvider, signInWithPopup, signOut } from "firebase/auth"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { ShieldCheck, LogIn, AlertCircle, Loader2, ArrowRight } from "lucide-react"
+import { ShieldCheck, AlertCircle, Loader2, ArrowRight } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { ASSETS } from "@/app/lib/assets"
 import { isFirebaseConfigValid } from "@/firebase/config"
@@ -26,12 +26,11 @@ export default function LoginPage() {
   }, [user, router])
 
   const handleGoogleLogin = async () => {
-    // 1. Verificación previa de configuración
     if (!isFirebaseConfigValid()) {
       toast({
         variant: "destructive",
         title: "Error de Configuración",
-        description: "Faltan las credenciales de Firebase en el archivo .env. Por favor, revísalas.",
+        description: "Las credenciales en el archivo .env no son válidas.",
       })
       return
     }
@@ -40,7 +39,7 @@ export default function LoginPage() {
       toast({
         variant: "destructive",
         title: "Servicio no disponible",
-        description: "El servicio de autenticación de Firebase no se ha inicializado correctamente.",
+        description: "Firebase no se ha inicializado. Revisa tu conexión.",
       })
       return
     }
@@ -53,7 +52,6 @@ export default function LoginPage() {
       const result = await signInWithPopup(auth, provider)
       const loggedUser = result.user
 
-      // 2. Restricción estricta de dominio institucional
       if (loggedUser.email && loggedUser.email.endsWith("@iess.gob.ec")) {
         toast({
           title: "Acceso Autorizado",
@@ -65,23 +63,29 @@ export default function LoginPage() {
         toast({
           variant: "destructive",
           title: "Acceso Denegado",
-          description: "Solo se permite el acceso con cuentas institucionales @iess.gob.ec",
+          description: "Solo se permite el acceso con cuentas @iess.gob.ec",
         })
       }
     } catch (error: any) {
-      console.error("Login Error:", error)
-      let errorMessage = "No se pudo completar el inicio de sesión."
+      console.error("Login Error Details:", error)
       
-      if (error.code === 'auth/api-key-not-valid' || error.message?.includes('api-key-not-valid')) {
-        errorMessage = "La API Key de Firebase no es válida. Verifícala en tu archivo .env."
-      } else if (error.code === 'auth/popup-closed-by-user') {
-        errorMessage = "Cerraste la ventana de Google antes de terminar."
+      let title = "Error de Autenticación"
+      let description = "No se pudo completar el inicio de sesión."
+
+      if (error.code === 'auth/popup-closed-by-user') {
+        title = "Ventana Cerrada"
+        description = "Has cerrado la ventana de Google antes de terminar."
+      } else if (error.message?.includes('access_not_configured') || error.code?.includes('operation-not-allowed')) {
+        title = "Bloqueo Institucional"
+        description = "Tu administrador de TI debe autorizar esta App en Google Workspace (Error 400)."
+      } else if (error.code === 'auth/api-key-not-valid') {
+        description = "La API Key de Firebase es inválida. Verifica tu archivo .env."
       }
 
       toast({
         variant: "destructive",
-        title: "Error de Autenticación",
-        description: errorMessage,
+        title,
+        description,
       })
     } finally {
       setLoading(false)
@@ -121,25 +125,21 @@ export default function LoginPage() {
           </div>
         </CardHeader>
         
-        <CardContent className="space-y-10 px-10 pb-12">
+        <CardContent className="space-y-8 px-10 pb-12">
           {!isFirebaseConfigValid() && (
             <div className="bg-red-50 border border-red-200 p-4 rounded-xl flex items-start gap-3 shadow-sm">
               <AlertCircle className="size-5 text-red-600 shrink-0 mt-0.5" />
               <div className="space-y-1">
                 <p className="text-xs font-black text-red-800 uppercase tracking-tighter">Falta Configuración</p>
-                <p className="text-[10px] text-red-700 leading-tight">
-                  Debes pegar tus credenciales de Firebase en el archivo <code className="bg-red-100 px-1 rounded">.env</code> para habilitar el acceso.
-                </p>
+                <p className="text-[10px] text-red-700 leading-tight">Verifica las credenciales en .env</p>
               </div>
             </div>
           )}
 
           <div className="bg-slate-50 border border-slate-200 p-6 rounded-[1.5rem] flex items-start gap-4 shadow-inner">
-            <div className="bg-amber-100 p-2.5 rounded-xl">
-              <AlertCircle className="size-5 text-amber-600 shrink-0" />
-            </div>
+            <AlertCircle className="size-5 text-amber-600 shrink-0 mt-0.5" />
             <p className="text-xs text-slate-600 leading-relaxed font-semibold">
-              Sistema restringido. Solo personal con cuenta institucional @iess.gob.ec puede ingresar mediante Google.
+              Si ves un error de "Acceso Bloqueado", contacta a TI para autorizar el dominio institucional en Google Cloud.
             </p>
           </div>
 
