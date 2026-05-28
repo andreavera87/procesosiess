@@ -1,9 +1,8 @@
-
 "use client"
 
 import * as React from "react"
-import { LayoutDashboard, FileText, ClipboardList, LogOut, BarChart3, Users, Building2 } from "lucide-react"
-import { usePathname } from "next/navigation"
+import { LayoutDashboard, FileText, ClipboardList, LogOut, BarChart3, Users, Building2, ShieldCheck } from "lucide-react"
+import { usePathname, useRouter } from "next/navigation"
 import Link from "next/link"
 import {
   Sidebar,
@@ -20,8 +19,10 @@ import {
 import { currentUser } from "@/lib/mock-data"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { cn } from "@/lib/utils"
+import { useAuth } from "@/firebase"
+import { signOut } from "firebase/auth"
+import { ASSETS } from "@/app/lib/assets"
 
-// Movido "Usuarios" al menú principal tal como se solicitó
 const navigation = [
   { name: 'Tablero', href: '/admin', icon: LayoutDashboard },
   { name: 'Procesos', href: '/admin/procesos', icon: ClipboardList },
@@ -36,40 +37,53 @@ const adminItems = [
 
 export function AppSidebar() {
   const pathname = usePathname()
+  const router = useRouter()
+  const { auth } = useAuth()
+
+  const handleLogout = async () => {
+    await signOut(auth)
+    router.push("/login")
+  }
 
   return (
     <Sidebar className="border-r shadow-2xl">
-      <SidebarHeader className="h-20 flex flex-col justify-center px-6 border-b bg-primary text-white">
-        <div className="flex items-center gap-3">
-          <div className="bg-white p-1 rounded-sm">
-            <svg width="24" height="24" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-               <rect width="100" height="100" fill="#00539C"/>
-               <path d="M20 20H80V80H20V20Z" fill="white"/>
-               <rect x="35" y="35" width="30" height="30" fill="#00539C"/>
-            </svg>
+      <SidebarHeader className="h-24 flex flex-col justify-center px-6 border-b bg-primary text-white">
+        <div className="flex items-center gap-4">
+          <div className="bg-white p-1.5 rounded-xl shadow-lg flex items-center justify-center size-12 overflow-hidden">
+            {ASSETS.logo ? (
+              <img src={ASSETS.logo} alt="Logo" className="size-full object-contain" />
+            ) : (
+              <ShieldCheck className="size-8 text-primary" />
+            )}
           </div>
-          <div>
-            <h1 className="text-sm font-black tracking-tighter uppercase">IESS DNPR</h1>
-            <p className="text-[9px] opacity-80 font-bold uppercase tracking-widest">Modelo GC-M01</p>
+          <div className="flex flex-col">
+            <h1 className="text-[13px] font-black tracking-tighter uppercase leading-none">IESS DNPR</h1>
+            <p className="text-[8px] opacity-70 font-bold uppercase tracking-[0.2em] mt-1.5">Modelo GC-M01</p>
           </div>
         </div>
       </SidebarHeader>
+      
       <SidebarContent className="bg-white">
-        <SidebarGroup>
-          <SidebarGroupLabel className="text-[10px] font-black uppercase tracking-widest px-4 py-2 opacity-50">Gestión Institucional</SidebarGroupLabel>
+        <SidebarGroup className="mt-4">
+          <SidebarGroupLabel className="text-[9px] font-black uppercase tracking-[0.2em] px-4 py-3 opacity-40">Navegación Estratégica</SidebarGroupLabel>
           <SidebarGroupContent>
-            <SidebarMenu>
+            <SidebarMenu className="gap-1 px-2">
               {navigation.map((item) => (
                 <SidebarMenuItem key={item.name}>
                   <SidebarMenuButton 
                     asChild 
                     isActive={pathname === item.href}
                     tooltip={item.name}
-                    className="hover:bg-slate-50 transition-colors py-6"
+                    className={cn(
+                      "transition-all duration-200 py-6 rounded-xl border border-transparent",
+                      pathname === item.href 
+                        ? "bg-primary/5 border-primary/10 shadow-sm" 
+                        : "hover:bg-slate-50"
+                    )}
                   >
                     <Link href={item.href} className="flex items-center gap-3">
                       <item.icon className={cn("size-5", pathname === item.href ? "text-primary" : "text-slate-400")} />
-                      <span className={cn("text-xs font-bold uppercase tracking-tight", pathname === item.href ? "text-primary" : "text-slate-600")}>{item.name}</span>
+                      <span className={cn("text-[11px] font-bold uppercase tracking-tight", pathname === item.href ? "text-primary" : "text-slate-600")}>{item.name}</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -79,20 +93,25 @@ export function AppSidebar() {
         </SidebarGroup>
 
         <SidebarGroup>
-          <SidebarGroupLabel className="text-[10px] font-black uppercase tracking-widest px-4 py-2 opacity-50">Estructura</SidebarGroupLabel>
+          <SidebarGroupLabel className="text-[9px] font-black uppercase tracking-[0.2em] px-4 py-3 opacity-40">Infraestructura</SidebarGroupLabel>
           <SidebarGroupContent>
-            <SidebarMenu>
+            <SidebarMenu className="gap-1 px-2">
               {adminItems.map((item) => (
                 <SidebarMenuItem key={item.name}>
                   <SidebarMenuButton 
                     asChild 
                     isActive={pathname === item.href}
                     tooltip={item.name}
-                    className="hover:bg-slate-50 transition-colors py-6"
+                    className={cn(
+                      "transition-all duration-200 py-6 rounded-xl border border-transparent",
+                      pathname === item.href 
+                        ? "bg-primary/5 border-primary/10 shadow-sm" 
+                        : "hover:bg-slate-50"
+                    )}
                   >
                     <Link href={item.href} className="flex items-center gap-3">
                       <item.icon className={cn("size-5", pathname === item.href ? "text-primary" : "text-slate-400")} />
-                      <span className={cn("text-xs font-bold uppercase tracking-tight", pathname === item.href ? "text-primary" : "text-slate-600")}>{item.name}</span>
+                      <span className={cn("text-[11px] font-bold uppercase tracking-tight", pathname === item.href ? "text-primary" : "text-slate-600")}>{item.name}</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -101,17 +120,24 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter className="border-t p-4 bg-slate-50">
-        <div className="flex items-center gap-3 px-2 py-3 bg-white rounded-xl shadow-sm border border-slate-100">
-          <Avatar className="size-9 border-2 border-primary/20">
+      
+      <SidebarFooter className="border-t p-4 bg-slate-50/50">
+        <div className="flex items-center gap-3 px-3 py-4 bg-white rounded-2xl shadow-sm border border-slate-100 group transition-all hover:shadow-md">
+          <Avatar className="size-10 border-2 border-primary/10 transition-transform group-hover:scale-105">
             <AvatarImage src={currentUser.avatarUrl} />
-            <AvatarFallback className="bg-primary/5 text-primary font-bold">{currentUser.name[0]}</AvatarFallback>
+            <AvatarFallback className="bg-primary/5 text-primary font-black text-xs">{currentUser.name[0]}</AvatarFallback>
           </Avatar>
-          <div className="flex flex-col overflow-hidden">
-            <span className="text-[11px] font-black uppercase truncate text-slate-900">{currentUser.name}</span>
-            <span className="text-[9px] font-bold text-primary uppercase tracking-tighter truncate">{currentUser.role}</span>
+          <div className="flex flex-col overflow-hidden flex-1">
+            <span className="text-[10px] font-black uppercase truncate text-slate-800 tracking-tight">{currentUser.name}</span>
+            <span className="text-[8px] font-bold text-primary uppercase tracking-widest mt-0.5">{currentUser.role}</span>
           </div>
-          <LogOut className="ml-auto size-4 text-slate-400 hover:text-destructive cursor-pointer transition-colors" />
+          <button 
+            onClick={handleLogout}
+            className="p-2 rounded-lg hover:bg-destructive/5 text-slate-300 hover:text-destructive transition-colors"
+            title="Cerrar Sesión"
+          >
+            <LogOut className="size-4" />
+          </button>
         </div>
       </SidebarFooter>
     </Sidebar>

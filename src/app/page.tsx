@@ -1,10 +1,9 @@
-
 "use client"
 
 import { useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { useAuth, useUser } from "@/firebase"
-import { Loader2 } from "lucide-react"
+import { Loader2, ShieldCheck } from "lucide-react"
 
 export default function Home() {
   const { auth } = useAuth()
@@ -12,22 +11,35 @@ export default function Home() {
   const router = useRouter()
 
   useEffect(() => {
+    // Solo redirigir cuando Firebase haya terminado de verificar el estado inicial
     if (!loading) {
       if (user && user.email === "andrea.verap@iess.gob.ec") {
         router.push("/admin")
       } else {
+        // Si no hay usuario o no es el autorizado, enviar al login
         router.push("/login")
       }
     }
   }, [user, loading, router])
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50">
-      <div className="text-center space-y-4">
-        <Loader2 className="size-10 animate-spin text-primary mx-auto" />
-        <p className="text-xs font-black uppercase tracking-widest text-slate-400 animate-pulse">
-          Verificando Credenciales...
+    <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 space-y-8">
+      <div className="relative">
+        <div className="size-20 bg-primary/10 rounded-3xl animate-pulse flex items-center justify-center">
+          <ShieldCheck className="size-10 text-primary opacity-20" />
+        </div>
+        <Loader2 className="size-10 animate-spin text-primary absolute inset-0 m-auto" />
+      </div>
+      
+      <div className="text-center space-y-2">
+        <p className="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400 animate-pulse">
+          Cargando entorno institucional
         </p>
+        <div className="flex justify-center gap-1">
+          <span className="size-1 bg-primary rounded-full animate-bounce [animation-delay:-0.3s]" />
+          <span className="size-1 bg-primary rounded-full animate-bounce [animation-delay:-0.15s]" />
+          <span className="size-1 bg-primary rounded-full animate-bounce" />
+        </div>
       </div>
     </div>
   )
