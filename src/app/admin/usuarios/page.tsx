@@ -39,13 +39,13 @@ export default function UsuariosAdminPage() {
         const text = e.target?.result as string
         const lines = text.split('\n').filter(line => line.trim().length > 0)
         
-        // Asumiendo formato: nombre, correo, rol
-        // Omitimos cabecera si existe
+        // Formato esperado: nombre, correo, rol
         const startIdx = lines[0].toLowerCase().includes('correo') ? 1 : 0
         
         for (let i = startIdx; i < lines.length; i++) {
           const [nombre, correo, rol] = lines[i].split(',').map(s => s.trim())
           if (correo && nombre) {
+            // El correo es el ID del documento
             const userRef = doc(db, "usuarios", correo.toLowerCase())
             await setDoc(userRef, {
               name: nombre,

@@ -12,7 +12,7 @@ service cloud.firestore {
     }
 
     function userData() {
-      // Acceso por correo institucional
+      // El ID del documento es el email institucional del usuario de Google
       return get(/databases/$(database)/documents/usuarios/$(request.auth.token.email)).data;
     }
     
@@ -31,9 +31,9 @@ service cloud.firestore {
     // Reglas para Perfiles de Usuarios
     match /usuarios/{usuarioId} {
       allow read: if isAuthenticated();
-      // Solo Admin puede crear o borrar usuarios
+      // Solo Alta Gerencia puede crear o borrar usuarios
       allow create, delete: if isAdmin();
-      // El usuario puede actualizar sus propios datos o el admin todo
+      // El usuario puede actualizar ciertos campos propios o el admin todo
       allow update: if isAdmin() || (isRealUser() && request.auth.token.email == usuarioId);
     }
 

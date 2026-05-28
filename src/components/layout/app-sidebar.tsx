@@ -2,7 +2,7 @@
 "use client"
 
 import * as React from "react"
-import { LayoutDashboard, FileText, ClipboardList, Settings, LogOut, ChevronRight, BarChart3, Users, Building2 } from "lucide-react"
+import { LayoutDashboard, FileText, ClipboardList, LogOut, BarChart3, Users, Building2 } from "lucide-react"
 import { usePathname } from "next/navigation"
 import Link from "next/link"
 import {
@@ -21,8 +21,9 @@ import { currentUser } from "@/lib/mock-data"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { cn } from "@/lib/utils"
 
+// Movido "Usuarios" al menú principal tal como se solicitó
 const navigation = [
-  { name: 'Dashboard', href: '/admin', icon: LayoutDashboard },
+  { name: 'Tablero', href: '/admin', icon: LayoutDashboard },
   { name: 'Procesos', href: '/admin/procesos', icon: ClipboardList },
   { name: 'Usuarios', href: '/admin/usuarios', icon: Users },
   { name: 'Documentos', href: '/admin/documentos', icon: FileText },
@@ -55,7 +56,7 @@ export function AppSidebar() {
       </SidebarHeader>
       <SidebarContent className="bg-white">
         <SidebarGroup>
-          <SidebarGroupLabel className="text-[10px] font-black uppercase tracking-widest px-4 py-2 opacity-50">Menú Principal</SidebarGroupLabel>
+          <SidebarGroupLabel className="text-[10px] font-black uppercase tracking-widest px-4 py-2 opacity-50">Gestión Institucional</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {navigation.map((item) => (
@@ -77,30 +78,28 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        {currentUser.role === 'Alta Gerencia' && (
-          <SidebarGroup>
-            <SidebarGroupLabel className="text-[10px] font-black uppercase tracking-widest px-4 py-2 opacity-50">Administración</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {adminItems.map((item) => (
-                  <SidebarMenuItem key={item.name}>
-                    <SidebarMenuButton 
-                      asChild 
-                      isActive={pathname === item.href}
-                      tooltip={item.name}
-                      className="hover:bg-slate-50 transition-colors py-6"
-                    >
-                      <Link href={item.href} className="flex items-center gap-3">
-                        <item.icon className={cn("size-5", pathname === item.href ? "text-primary" : "text-slate-400")} />
-                        <span className={cn("text-xs font-bold uppercase tracking-tight", pathname === item.href ? "text-primary" : "text-slate-600")}>{item.name}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        )}
+        <SidebarGroup>
+          <SidebarGroupLabel className="text-[10px] font-black uppercase tracking-widest px-4 py-2 opacity-50">Estructura</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {adminItems.map((item) => (
+                <SidebarMenuItem key={item.name}>
+                  <SidebarMenuButton 
+                    asChild 
+                    isActive={pathname === item.href}
+                    tooltip={item.name}
+                    className="hover:bg-slate-50 transition-colors py-6"
+                  >
+                    <Link href={item.href} className="flex items-center gap-3">
+                      <item.icon className={cn("size-5", pathname === item.href ? "text-primary" : "text-slate-400")} />
+                      <span className={cn("text-xs font-bold uppercase tracking-tight", pathname === item.href ? "text-primary" : "text-slate-600")}>{item.name}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
       </SidebarContent>
       <SidebarFooter className="border-t p-4 bg-slate-50">
         <div className="flex items-center gap-3 px-2 py-3 bg-white rounded-xl shadow-sm border border-slate-100">

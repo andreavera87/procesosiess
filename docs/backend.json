@@ -51,7 +51,7 @@
   "firestore": {
     "/usuarios/{usuarioId}": {
       "schema": "#/backend/entities/UserProfile",
-      "description": "Perfiles de los funcionarios."
+      "description": "Perfiles de los funcionarios. El usuarioId es el email institucional."
     },
     "/work_orders/{orderId}": {
       "schema": "#/backend/entities/WorkOrder",
