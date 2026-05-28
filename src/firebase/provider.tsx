@@ -34,12 +34,10 @@ export const FirebaseProvider = ({
 
 export const useFirebase = () => {
   const context = useContext(FirebaseContext);
-  if (!context) {
-    throw new Error('useFirebase debe ser usado dentro de un FirebaseProvider');
-  }
+  // No lanzamos error aquí para permitir que la app cargue el login incluso sin config
   return context;
 };
 
-export const useFirebaseApp = () => useFirebase().app;
-export const useFirestore = () => useFirebase().db;
-export const useAuth = () => useFirebase().auth;
+export const useFirebaseApp = () => useFirebase()?.app;
+export const useFirestore = () => useFirebase()?.db;
+export const useAuth = () => useFirebase()?.auth;

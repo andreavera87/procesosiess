@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useEffect, useState } from 'react';
@@ -16,10 +17,16 @@ export function FirebaseClientProvider({ children }: { children: React.ReactNode
 
   useEffect(() => {
     const initialized = initializeFirebase();
-    setFirebase(initialized);
+    if (initialized) {
+      setFirebase(initialized);
+    }
   }, []);
 
-  if (!firebase) return null;
+  // Si no hay Firebase, todavía renderizamos los hijos para que el Login pueda mostrar el error de configuración
+  // pero los hooks useAuth/useFirestore lanzarán errores si se usan.
+  if (!firebase) {
+    return <>{children}</>;
+  }
 
   return (
     <FirebaseProvider app={firebase.app} auth={firebase.auth} db={firebase.db}>
