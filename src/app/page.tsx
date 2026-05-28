@@ -7,7 +7,7 @@ import { useAuth, useUser } from "@/firebase"
 import { Loader2, ShieldCheck } from "lucide-react"
 
 export default function Home() {
-  const auth = useAuth() // Corrección: useAuth devuelve el objeto Auth directamente
+  const auth = useAuth()
   const { user, loading } = useUser(auth)
   const router = useRouter()
 
