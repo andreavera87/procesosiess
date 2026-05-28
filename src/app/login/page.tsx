@@ -52,6 +52,8 @@ export default function LoginPage() {
 
     setLoading(true)
     try {
+      // Intentamos ver si hay métodos de inicio de sesión
+      // Nota: Si la protección de enumeración está activa en Firebase, esto podría fallar o retornar vacío
       const methods = await fetchSignInMethodsForEmail(auth, email)
       if (methods.length > 0) {
         setMode("login")
@@ -59,6 +61,7 @@ export default function LoginPage() {
         setMode("signup")
       }
     } catch (error: any) {
+      // Por defecto vamos a login si hay error en la verificación
       setMode("login")
     } finally {
       setLoading(false)
@@ -103,6 +106,7 @@ export default function LoginPage() {
         const result = await createUserWithEmailAndPassword(auth, email, password)
         await sendEmailVerification(result.user)
         
+        // Crear el perfil inicial en Firestore
         const userRef = doc(db, "usuarios", email.toLowerCase())
         await setDoc(userRef, {
           name: email.split('@')[0],
@@ -137,13 +141,21 @@ export default function LoginPage() {
     } catch (error: any) {
       console.error(error)
       let message = "Error de autenticación."
-      if (error.code === "auth/wrong-password") message = "Contraseña incorrecta."
-      if (error.code === "auth/user-not-found") message = "Usuario no registrado."
-      if (error.message.includes("permissions")) message = "Error de permisos en base de datos."
+      
+      if (error.code === "auth/email-already-in-use") {
+        message = "Este correo ya está registrado. Por favor inicie sesión."
+        setMode("login") // Cambiamos a login automáticamente
+      } else if (error.code === "auth/wrong-password" || error.code === "auth/invalid-credential") {
+        message = "Contraseña o credenciales incorrectas."
+      } else if (error.code === "auth/user-not-found") {
+        message = "Usuario no registrado."
+      } else if (error.code === "auth/weak-password") {
+        message = "La contraseña debe tener al menos 6 caracteres."
+      }
       
       toast({
         variant: "destructive",
-        title: "Error",
+        title: "Atención",
         description: message,
       })
     } finally {
@@ -152,7 +164,7 @@ export default function LoginPage() {
   }
 
   const handleDemoMode = () => {
-    toast({ title: "Modo Demo", description: "Accediendo con datos locales." })
+    toast({ title: "Modo Demo", description: "Accediendo con datos locales de prueba." })
     router.push("/admin")
   }
 
@@ -180,7 +192,7 @@ export default function LoginPage() {
             <div className="bg-red-50 border border-red-200 p-4 rounded-xl flex items-center gap-3">
               <AlertCircle className="size-5 text-red-600 shrink-0" />
               <p className="text-[10px] font-bold text-red-700 uppercase">
-                Error de configuración. Verifique el archivo .env
+                Error de configuración. Verifique las claves de Firebase.
               </p>
             </div>
           )}
@@ -257,7 +269,7 @@ export default function LoginPage() {
                 disabled={loading || !isFirebaseConfigValid()}
                 className={cn(
                   "w-full h-12 font-black uppercase text-[10px] tracking-[0.2em] rounded-xl shadow-lg",
-                  mode === "signup" ? "bg-green-600" : "bg-primary"
+                  mode === "signup" ? "bg-green-600 hover:bg-green-700" : "bg-primary hover:bg-primary/90"
                 )}
               >
                 {loading ? <Loader2 className="size-5 animate-spin" /> : (
@@ -268,9 +280,28 @@ export default function LoginPage() {
                 )}
               </Button>
 
+              <div className="flex items-center gap-4 py-2">
+                <div className="h-px bg-slate-100 flex-1" />
+                <span className="text-[9px] font-bold text-slate-300 uppercase">o</span>
+                <div className="h-px bg-slate-100 flex-1" />
+              </div>
+
               <Button type="button" variant="ghost" onClick={handleDemoMode} className="w-full h-10 text-[9px] font-black uppercase text-slate-400">
-                Modo Exploración
+                Entrar en modo exploración
               </Button>
+
+              {mode !== "email-check" && (
+                <button 
+                  type="button" 
+                  onClick={() => {
+                    setMode("email-check");
+                    setPassword("");
+                  }} 
+                  className="w-full text-center text-[10px] font-bold text-primary uppercase hover:underline"
+                >
+                  Usar otro correo
+                </button>
+              )}
             </form>
           )}
         </CardContent>
