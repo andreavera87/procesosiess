@@ -1,3 +1,4 @@
+
 'use client';
 
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
@@ -10,19 +11,23 @@ let auth: Auth;
 let db: Firestore;
 
 export function initializeFirebase() {
-  if (getApps().length === 0) {
-    app = initializeApp(firebaseConfig);
-  } else {
-    app = getApp();
+  try {
+    if (getApps().length === 0) {
+      app = initializeApp(firebaseConfig);
+    } else {
+      app = getApp();
+    }
+
+    auth = getAuth(app);
+    db = getFirestore(app);
+
+    return { app, auth, db };
+  } catch (error) {
+    console.error("Error initializing Firebase:", error);
+    throw error;
   }
-
-  auth = getAuth(app);
-  db = getFirestore(app);
-
-  return { app, auth, db };
 }
 
-// Exportar hooks y proveedores desde un solo lugar para evitar duplicidad de instancias
 export { FirebaseProvider, useFirebase, useFirebaseApp, useFirestore, useAuth } from './provider';
 export { FirebaseClientProvider } from './client-provider';
 export { useCollection } from './firestore/use-collection';

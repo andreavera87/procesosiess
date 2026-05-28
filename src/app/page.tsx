@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useEffect } from "react"
@@ -11,12 +12,18 @@ export default function Home() {
   const router = useRouter()
 
   useEffect(() => {
+    // Si ya no está cargando el estado de auth
     if (!loading) {
-      // Solo Andrea tiene acceso al panel de administración en esta fase
-      if (user && user.email === "andrea.verap@iess.gob.ec") {
-        router.replace("/admin")
+      if (user) {
+        // Si hay usuario, verificamos si es Andrea
+        if (user.email === "andrea.verap@iess.gob.ec") {
+          router.replace("/admin")
+        } else {
+          // Si no es Andrea, lo mandamos al login para que vea el mensaje de restricción
+          router.replace("/login")
+        }
       } else {
-        // Si no hay usuario o no es Andrea, enviamos al login
+        // Si no hay usuario en absoluto, al login
         router.replace("/login")
       }
     }

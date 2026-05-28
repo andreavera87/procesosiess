@@ -1,8 +1,9 @@
+
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
-import { useAuth } from "@/firebase"
+import { useAuth, useUser } from "@/firebase"
 import { GoogleAuthProvider, signInWithPopup, signOut } from "firebase/auth"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -14,16 +15,24 @@ const ALLOWED_EMAILS = ["andrea.verap@iess.gob.ec"]
 
 export default function LoginPage() {
   const { auth } = useAuth()
+  const { user } = useUser(auth)
   const router = useRouter()
   const { toast } = useToast()
   const [loading, setLoading] = useState(false)
+
+  // Redirigir si ya está logueado como Andrea
+  useEffect(() => {
+    if (user && user.email === "andrea.verap@iess.gob.ec") {
+      router.push("/admin")
+    }
+  }, [user, router])
 
   const handleGoogleLogin = async () => {
     if (!auth) {
       toast({
         variant: "destructive",
         title: "Error de Sistema",
-        description: "El servicio de autenticación no está listo. Por favor, refresque la página.",
+        description: "Firebase no se ha inicializado. Verifica tu conexión.",
       })
       return
     }
@@ -34,12 +43,12 @@ export default function LoginPage() {
 
     try {
       const result = await signInWithPopup(auth, provider)
-      const user = result.user
+      const loggedUser = result.user
 
-      if (user.email && ALLOWED_EMAILS.includes(user.email)) {
+      if (loggedUser.email && ALLOWED_EMAILS.includes(loggedUser.email)) {
         toast({
           title: "Acceso Autorizado",
-          description: `Bienvenida al sistema DNPR, ${user.displayName || 'Andrea'}.`,
+          description: `Bienvenida, ${loggedUser.displayName || 'Andrea'}.`,
         })
         router.push("/admin")
       } else {
@@ -47,7 +56,7 @@ export default function LoginPage() {
         toast({
           variant: "destructive",
           title: "Acceso Denegado",
-          description: "Esta cuenta no tiene permisos para acceder al sistema DNPR.",
+          description: "Esta cuenta no tiene permisos para este sistema.",
         })
       }
     } catch (error: any) {
@@ -55,7 +64,7 @@ export default function LoginPage() {
       toast({
         variant: "destructive",
         title: "Error de Autenticación",
-        description: "No se pudo conectar con Google. Verifique los dominios autorizados en Firebase.",
+        description: "Error al conectar con Google. Revisa la consola de Firebase.",
       })
     } finally {
       setLoading(false)
