@@ -31,8 +31,10 @@ service cloud.firestore {
     // Reglas para Perfiles de Usuarios
     match /usuarios/{usuarioId} {
       allow read: if isAuthenticated();
-      // Solo Alta Gerencia puede crear o borrar usuarios
-      allow create, delete: if isAdmin();
+      // Permitir creación si es el propio usuario registrándose o un admin
+      allow create: if isAdmin() || (isRealUser() && request.auth.token.email == usuarioId);
+      // Permitir borrar solo a admins
+      allow delete: if isAdmin();
       // El usuario puede actualizar ciertos campos propios o el admin todo
       allow update: if isAdmin() || (isRealUser() && request.auth.token.email == usuarioId);
     }

@@ -8,14 +8,15 @@ import {
   signInWithEmailAndPassword, 
   createUserWithEmailAndPassword, 
   sendEmailVerification,
-  fetchSignInMethodsForEmail
+  fetchSignInMethodsForEmail,
+  sendPasswordResetEmail
 } from "firebase/auth"
-import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore"
+import { doc, setDoc, serverTimestamp } from "firebase/firestore"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { ShieldCheck, AlertCircle, Loader2, Mail, Lock, ArrowRight, CheckCircle2 } from "lucide-react"
+import { ShieldCheck, AlertCircle, Loader2, Mail, Lock, ArrowRight, Eye, EyeOff } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { isFirebaseConfigValid } from "@/firebase/config"
 import { cn } from "@/lib/utils"
@@ -32,6 +33,7 @@ export default function LoginPage() {
   const [mode, setMode] = useState<AuthMode>("email-check")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
+  const [showPassword, setShowPassword] = useState(false)
 
   const validateDomain = (email: string) => email.toLowerCase().endsWith("@iess.gob.ec")
 
@@ -50,20 +52,42 @@ export default function LoginPage() {
 
     setLoading(true)
     try {
-      // Intentamos verificar si el usuario existe
-      // Nota: fetchSignInMethodsForEmail puede estar restringido por protección de enumeración
-      // Si falla o no devuelve métodos, asumimos que puede ser nuevo o procedemos a login
       const methods = await fetchSignInMethodsForEmail(auth, email)
-      
       if (methods.length > 0) {
         setMode("login")
       } else {
         setMode("signup")
       }
     } catch (error: any) {
-      // Si hay error de enumeración (común en nuevas configs de Firebase), 
-      // dejamos que el usuario intente loguearse y manejamos el error ahí
       setMode("login")
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleForgotPassword = async () => {
+    if (!auth || !email) {
+      toast({
+        variant: "destructive",
+        title: "Correo requerido",
+        description: "Ingrese su correo institucional primero.",
+      })
+      return
+    }
+    
+    setLoading(true)
+    try {
+      await sendPasswordResetEmail(auth, email)
+      toast({
+        title: "Correo enviado",
+        description: "Revise su bandeja de entrada para restablecer su contraseña.",
+      })
+    } catch (error: any) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "No se pudo enviar el correo de recuperación.",
+      })
     } finally {
       setLoading(false)
     }
@@ -76,13 +100,9 @@ export default function LoginPage() {
     setLoading(true)
     try {
       if (mode === "signup") {
-        // Registro de nuevo usuario
         const result = await createUserWithEmailAndPassword(auth, email, password)
-        
-        // Enviar correo de verificación
         await sendEmailVerification(result.user)
         
-        // Crear perfil en Firestore
         const userRef = doc(db, "usuarios", email.toLowerCase())
         await setDoc(userRef, {
           name: email.split('@')[0],
@@ -96,35 +116,30 @@ export default function LoginPage() {
         setMode("verify-pending")
         toast({
           title: "Cuenta creada",
-          description: "Se ha enviado un enlace de verificación a su correo institucional.",
+          description: "Verifique su correo institucional para activar el acceso.",
         })
       } else {
-        // Inicio de sesión
         const result = await signInWithEmailAndPassword(auth, email, password)
         
         if (!result.user.emailVerified) {
           toast({
             variant: "destructive",
             title: "Correo no verificado",
-            description: "Por favor, verifique su correo electrónico antes de ingresar.",
+            description: "Revise su correo para confirmar su identidad.",
           })
           setMode("verify-pending")
           return
         }
 
-        toast({ title: "Bienvenido", description: "Acceso concedido." })
+        toast({ title: "Acceso concedido", description: "Bienvenido al sistema." })
         router.push("/admin")
       }
     } catch (error: any) {
       console.error(error)
-      let message = "Error al autenticar."
+      let message = "Error de autenticación."
       if (error.code === "auth/wrong-password") message = "Contraseña incorrecta."
-      if (error.code === "auth/user-not-found") {
-        message = "El usuario no existe. ¿Desea registrarse?"
-        setMode("signup")
-      }
-      if (error.code === "auth/email-already-in-use") message = "El correo ya está registrado."
-      if (error.code === "auth/weak-password") message = "La contraseña debe tener al menos 6 caracteres."
+      if (error.code === "auth/user-not-found") message = "Usuario no registrado."
+      if (error.message.includes("permissions")) message = "Error de permisos en base de datos."
       
       toast({
         variant: "destructive",
@@ -137,10 +152,7 @@ export default function LoginPage() {
   }
 
   const handleDemoMode = () => {
-    toast({
-      title: "Modo Demostración",
-      description: "Accediendo al panel con datos locales.",
-    })
+    toast({ title: "Modo Demo", description: "Accediendo con datos locales." })
     router.push("/admin")
   }
 
@@ -168,7 +180,7 @@ export default function LoginPage() {
             <div className="bg-red-50 border border-red-200 p-4 rounded-xl flex items-center gap-3">
               <AlertCircle className="size-5 text-red-600 shrink-0" />
               <p className="text-[10px] font-bold text-red-700 uppercase">
-                Falta configuración en .env. Verifique sus credenciales de Firebase.
+                Error de configuración. Verifique el archivo .env
               </p>
             </div>
           )}
@@ -179,17 +191,12 @@ export default function LoginPage() {
                 <Mail className="size-8" />
               </div>
               <div className="space-y-2">
-                <h3 className="font-black uppercase text-sm tracking-tight">Verificación Enviada</h3>
+                <h3 className="font-black uppercase text-sm tracking-tight">Verificación Pendiente</h3>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  Hemos enviado un enlace a <strong>{email}</strong>. <br/>
-                  Por favor, revise su bandeja de entrada (o spam) y haga clic en el enlace para activar su cuenta.
+                  Enviamos un enlace a <strong>{email}</strong>. Active su cuenta para ingresar.
                 </p>
               </div>
-              <Button 
-                variant="outline" 
-                className="w-full h-11 text-[10px] font-black uppercase tracking-widest"
-                onClick={() => setMode("login")}
-              >
+              <Button variant="outline" className="w-full h-11 text-[10px] font-black uppercase" onClick={() => setMode("login")}>
                 Regresar al Ingreso
               </Button>
             </div>
@@ -203,7 +210,7 @@ export default function LoginPage() {
                     id="email"
                     type="email"
                     placeholder="usuario@iess.gob.ec"
-                    className="pl-10 h-12 rounded-xl text-sm border-slate-200 bg-slate-50/50 focus:bg-white transition-all"
+                    className="pl-10 h-12 rounded-xl text-sm border-slate-200"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
@@ -215,36 +222,33 @@ export default function LoginPage() {
               {mode !== "email-check" && (
                 <div className="space-y-2 animate-in slide-in-from-top-2 duration-300">
                   <div className="flex justify-between items-center">
-                    <Label htmlFor="password" className="text-[10px] font-black uppercase tracking-widest opacity-60">
-                      {mode === "signup" ? "Crear Contraseña" : "Contraseña"}
-                    </Label>
-                    <button 
-                      type="button" 
-                      onClick={() => setMode("email-check")}
-                      className="text-[9px] font-bold text-primary uppercase hover:underline"
-                    >
-                      Cambiar correo
-                    </button>
+                    <Label htmlFor="password" className="text-[10px] font-black uppercase tracking-widest opacity-60">Contraseña</Label>
+                    {mode === "login" && (
+                      <button type="button" onClick={handleForgotPassword} className="text-[9px] font-bold text-primary uppercase hover:underline">
+                        ¿Olvidó su clave?
+                      </button>
+                    )}
                   </div>
                   <div className="relative">
                     <Lock className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-slate-400" />
                     <Input 
                       id="password"
-                      type="password"
+                      type={showPassword ? "text" : "password"}
                       placeholder="••••••••"
-                      className="pl-10 h-12 rounded-xl text-sm border-slate-200 bg-slate-50/50 focus:bg-white transition-all"
+                      className="pl-10 pr-10 h-12 rounded-xl text-sm border-slate-200"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
-                      autoFocus
                       disabled={loading}
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    >
+                      {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                    </button>
                   </div>
-                  {mode === "signup" && (
-                    <p className="text-[9px] text-muted-foreground italic">
-                      Mínimo 6 caracteres. Se enviará un enlace de verificación.
-                    </p>
-                  )}
                 </div>
               )}
 
@@ -252,52 +256,24 @@ export default function LoginPage() {
                 type="submit" 
                 disabled={loading || !isFirebaseConfigValid()}
                 className={cn(
-                  "w-full h-12 font-black uppercase text-[10px] tracking-[0.2em] rounded-xl shadow-lg transition-all",
-                  mode === "signup" ? "bg-green-600 hover:bg-green-700" : "bg-primary hover:bg-primary/90"
+                  "w-full h-12 font-black uppercase text-[10px] tracking-[0.2em] rounded-xl shadow-lg",
+                  mode === "signup" ? "bg-green-600" : "bg-primary"
                 )}
               >
-                {loading ? (
-                  <Loader2 className="size-5 animate-spin" />
-                ) : (
+                {loading ? <Loader2 className="size-5 animate-spin" /> : (
                   <span className="flex items-center gap-2">
-                    {mode === "email-check" ? "Verificar Funcionario" : 
-                     mode === "signup" ? "Crear Perfil Institucional" : "Ingresar al Sistema"}
+                    {mode === "email-check" ? "Siguiente" : mode === "signup" ? "Registrarme" : "Entrar"}
                     <ArrowRight className="size-4" />
                   </span>
                 )}
               </Button>
 
-              <div className="relative py-2">
-                <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-slate-100" /></div>
-                <div className="relative flex justify-center text-[8px] uppercase font-black text-slate-300 bg-white px-2 tracking-[0.3em]">O</div>
-              </div>
-
-              <Button 
-                type="button"
-                variant="ghost"
-                onClick={handleDemoMode}
-                className="w-full h-10 text-[9px] font-black uppercase tracking-widest text-slate-400 hover:text-primary transition-colors"
-              >
-                Explorar en modo demostración
+              <Button type="button" variant="ghost" onClick={handleDemoMode} className="w-full h-10 text-[9px] font-black uppercase text-slate-400">
+                Modo Exploración
               </Button>
             </form>
           )}
-
-          <div className="pt-6 border-t border-slate-50 flex items-start gap-3">
-            <div className="p-2 bg-blue-50 rounded-lg">
-              <CheckCircle2 className="size-3 text-blue-600" />
-            </div>
-            <p className="text-[9px] text-slate-500 leading-relaxed font-medium">
-              Autenticación local habilitada. Si es su primera vez, el sistema creará automáticamente su perfil tras verificar su correo institucional.
-            </p>
-          </div>
         </CardContent>
-        
-        <div className="py-4 bg-slate-50/50 text-center">
-          <p className="text-[8px] font-black text-slate-400 uppercase tracking-[0.4em]">
-            DNPR • SEGURIDAD INTERNA • 2024
-          </p>
-        </div>
       </Card>
     </div>
   )
