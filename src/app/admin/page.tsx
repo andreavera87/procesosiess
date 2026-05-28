@@ -12,6 +12,8 @@ import { cn } from "@/lib/utils"
 import { Progress } from "@/components/ui/progress"
 import { QuickActions } from "./components/quick-actions"
 
+export const dynamic = 'force-dynamic';
+
 export default function AdminDashboardPage() {
   const stats = [
     { label: 'Procesos Activos', value: '42', icon: TrendingUp, color: 'text-primary', filter: 'activo' },

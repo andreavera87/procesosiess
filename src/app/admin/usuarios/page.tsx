@@ -17,6 +17,8 @@ import { useToast } from "@/hooks/use-toast"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { UserForm } from "../components/user-form"
 
+export const dynamic = 'force-dynamic';
+
 export default function UsuariosAdminPage() {
   const db = useFirestore()
   const { toast } = useToast()
