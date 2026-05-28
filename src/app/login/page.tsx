@@ -8,15 +8,14 @@ import {
   signInWithEmailAndPassword, 
   createUserWithEmailAndPassword, 
   sendEmailVerification,
-  fetchSignInMethodsForEmail,
   sendPasswordResetEmail
 } from "firebase/auth"
-import { doc, setDoc, serverTimestamp } from "firebase/firestore"
+import { doc, setDoc, serverTimestamp, getDoc } from "firebase/firestore"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { ShieldCheck, AlertCircle, Loader2, Mail, Lock, ArrowRight, Eye, EyeOff } from "lucide-react"
+import { ShieldCheck, AlertCircle, Loader2, Mail, Lock, ArrowRight, Eye, EyeOff, CheckCircle2 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { isFirebaseConfigValid } from "@/firebase/config"
 import { cn } from "@/lib/utils"
@@ -44,28 +43,15 @@ export default function LoginPage() {
     if (!validateDomain(email)) {
       toast({
         variant: "destructive",
-        title: "Dominio no autorizado",
+        title: "Acceso Restringido",
         description: "Debe usar un correo institucional @iess.gob.ec",
       })
       return
     }
 
-    setLoading(true)
-    try {
-      // Intentamos ver si hay métodos de inicio de sesión
-      // Nota: Si la protección de enumeración está activa en Firebase, esto podría fallar o retornar vacío
-      const methods = await fetchSignInMethodsForEmail(auth, email)
-      if (methods.length > 0) {
-        setMode("login")
-      } else {
-        setMode("signup")
-      }
-    } catch (error: any) {
-      // Por defecto vamos a login si hay error en la verificación
-      setMode("login")
-    } finally {
-      setLoading(false)
-    }
+    // Por defecto, vamos a intentar el login. 
+    // Si falla porque el usuario no existe, el sistema lo manejará en handleAuth
+    setMode("login")
   }
 
   const handleForgotPassword = async () => {
@@ -109,7 +95,7 @@ export default function LoginPage() {
         // Crear el perfil inicial en Firestore
         const userRef = doc(db, "usuarios", email.toLowerCase())
         await setDoc(userRef, {
-          name: email.split('@')[0],
+          name: email.split('@')[0].replace('.', ' ').toUpperCase(),
           email: email.toLowerCase(),
           role: "Analista",
           status: "ACTIVO",
@@ -123,34 +109,66 @@ export default function LoginPage() {
           description: "Verifique su correo institucional para activar el acceso.",
         })
       } else {
-        const result = await signInWithEmailAndPassword(auth, email, password)
-        
-        if (!result.user.emailVerified) {
-          toast({
-            variant: "destructive",
-            title: "Correo no verificado",
-            description: "Revise su correo para confirmar su identidad.",
-          })
-          setMode("verify-pending")
-          return
-        }
+        // Intentar Inicio de Sesión
+        try {
+          const result = await signInWithEmailAndPassword(auth, email, password)
+          
+          if (!result.user.emailVerified) {
+            toast({
+              variant: "destructive",
+              title: "Verificación Pendiente",
+              description: "Por favor revise su correo institucional y confirme su cuenta.",
+            })
+            setMode("verify-pending")
+            return
+          }
 
-        toast({ title: "Acceso concedido", description: "Bienvenido al sistema." })
-        router.push("/admin")
+          // Asegurar que el perfil existe en Firestore (Auto-sanación)
+          const userRef = doc(db, "usuarios", email.toLowerCase())
+          const userSnap = await getDoc(userRef)
+          if (!userSnap.exists()) {
+            await setDoc(userRef, {
+              name: email.split('@')[0].replace('.', ' ').toUpperCase(),
+              email: email.toLowerCase(),
+              role: "Analista",
+              status: "ACTIVO",
+              updatedAt: serverTimestamp(),
+              createdAt: serverTimestamp(),
+            })
+          }
+
+          toast({ title: "Acceso Exitoso", description: "Bienvenido al sistema DNPR." })
+          router.push("/admin")
+        } catch (loginError: any) {
+          // Si el usuario no existe, cambiamos a modo Registro (SignUp)
+          if (loginError.code === "auth/user-not-found" || loginError.code === "auth/invalid-credential") {
+            // Re-intentar como registro si es la primera vez que viene
+            if (mode === "login") {
+              setMode("signup")
+              toast({
+                title: "Usuario Nuevo Detectado",
+                description: "Defina una contraseña para crear su cuenta institucional.",
+              })
+              setLoading(false)
+              return
+            }
+          }
+          throw loginError // Lanzar para el catch general si no es por falta de usuario
+        }
       }
     } catch (error: any) {
       console.error(error)
-      let message = "Error de autenticación."
+      let message = "Ocurrió un error inesperado."
       
       if (error.code === "auth/email-already-in-use") {
-        message = "Este correo ya está registrado. Por favor inicie sesión."
-        setMode("login") // Cambiamos a login automáticamente
+        message = "Este correo ya está registrado. Por favor use su contraseña."
+        setMode("login")
       } else if (error.code === "auth/wrong-password" || error.code === "auth/invalid-credential") {
-        message = "Contraseña o credenciales incorrectas."
-      } else if (error.code === "auth/user-not-found") {
-        message = "Usuario no registrado."
+        message = "La contraseña es incorrecta. Verifique sus datos."
       } else if (error.code === "auth/weak-password") {
-        message = "La contraseña debe tener al menos 6 caracteres."
+        message = "La contraseña debe ser más segura (mínimo 6 caracteres)."
+      } else if (error.code === "auth/too-many-requests") {
+        message = "Demasiados intentos. Intente más tarde o recupere su clave."
       }
       
       toast({
@@ -164,7 +182,7 @@ export default function LoginPage() {
   }
 
   const handleDemoMode = () => {
-    toast({ title: "Modo Demo", description: "Accediendo con datos locales de prueba." })
+    toast({ title: "Modo Exploración", description: "Accediendo con datos locales de prueba." })
     router.push("/admin")
   }
 
@@ -192,7 +210,7 @@ export default function LoginPage() {
             <div className="bg-red-50 border border-red-200 p-4 rounded-xl flex items-center gap-3">
               <AlertCircle className="size-5 text-red-600 shrink-0" />
               <p className="text-[10px] font-bold text-red-700 uppercase">
-                Error de configuración. Verifique las claves de Firebase.
+                Falta Configuración de Firebase
               </p>
             </div>
           )}
@@ -200,16 +218,16 @@ export default function LoginPage() {
           {mode === "verify-pending" ? (
             <div className="text-center space-y-6 py-4 animate-in fade-in zoom-in duration-300">
               <div className="size-16 bg-green-50 text-green-600 rounded-full flex items-center justify-center mx-auto">
-                <Mail className="size-8" />
+                <CheckCircle2 className="size-8" />
               </div>
               <div className="space-y-2">
-                <h3 className="font-black uppercase text-sm tracking-tight">Verificación Pendiente</h3>
+                <h3 className="font-black uppercase text-sm tracking-tight">Verificación Enviada</h3>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  Enviamos un enlace a <strong>{email}</strong>. Active su cuenta para ingresar.
+                  Hemos enviado un enlace a <strong>{email}</strong>. Por favor verifique su bandeja de entrada (o SPAM) para activar su cuenta.
                 </p>
               </div>
               <Button variant="outline" className="w-full h-11 text-[10px] font-black uppercase" onClick={() => setMode("login")}>
-                Regresar al Ingreso
+                Regresar al Inicio
               </Button>
             </div>
           ) : (
@@ -234,7 +252,9 @@ export default function LoginPage() {
               {mode !== "email-check" && (
                 <div className="space-y-2 animate-in slide-in-from-top-2 duration-300">
                   <div className="flex justify-between items-center">
-                    <Label htmlFor="password" className="text-[10px] font-black uppercase tracking-widest opacity-60">Contraseña</Label>
+                    <Label htmlFor="password" className="text-[10px] font-black uppercase tracking-widest opacity-60">
+                      {mode === "signup" ? "Crear Contraseña" : "Contraseña"}
+                    </Label>
                     {mode === "login" && (
                       <button type="button" onClick={handleForgotPassword} className="text-[9px] font-bold text-primary uppercase hover:underline">
                         ¿Olvidó su clave?
@@ -261,6 +281,11 @@ export default function LoginPage() {
                       {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                     </button>
                   </div>
+                  {mode === "signup" && (
+                    <p className="text-[9px] text-muted-foreground italic px-1">
+                      * Mínimo 6 caracteres para su cuenta institucional.
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -268,13 +293,13 @@ export default function LoginPage() {
                 type="submit" 
                 disabled={loading || !isFirebaseConfigValid()}
                 className={cn(
-                  "w-full h-12 font-black uppercase text-[10px] tracking-[0.2em] rounded-xl shadow-lg",
+                  "w-full h-12 font-black uppercase text-[10px] tracking-[0.2em] rounded-xl shadow-lg transition-all",
                   mode === "signup" ? "bg-green-600 hover:bg-green-700" : "bg-primary hover:bg-primary/90"
                 )}
               >
                 {loading ? <Loader2 className="size-5 animate-spin" /> : (
                   <span className="flex items-center gap-2">
-                    {mode === "email-check" ? "Siguiente" : mode === "signup" ? "Registrarme" : "Entrar"}
+                    {mode === "email-check" ? "Continuar" : mode === "signup" ? "Crear Cuenta" : "Entrar al Sistema"}
                     <ArrowRight className="size-4" />
                   </span>
                 )}
@@ -286,8 +311,8 @@ export default function LoginPage() {
                 <div className="h-px bg-slate-100 flex-1" />
               </div>
 
-              <Button type="button" variant="ghost" onClick={handleDemoMode} className="w-full h-10 text-[9px] font-black uppercase text-slate-400">
-                Entrar en modo exploración
+              <Button type="button" variant="ghost" onClick={handleDemoMode} className="w-full h-10 text-[9px] font-black uppercase text-slate-400 hover:bg-slate-50">
+                Acceso de Invitado
               </Button>
 
               {mode !== "email-check" && (
@@ -299,7 +324,7 @@ export default function LoginPage() {
                   }} 
                   className="w-full text-center text-[10px] font-bold text-primary uppercase hover:underline"
                 >
-                  Usar otro correo
+                  Usar otro correo institucional
                 </button>
               )}
             </form>
