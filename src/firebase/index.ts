@@ -1,4 +1,3 @@
-
 'use client';
 
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
@@ -23,6 +22,7 @@ export function initializeFirebase() {
   return { app, auth, db };
 }
 
+// Exportar hooks y proveedores desde un solo lugar para evitar duplicidad de instancias
 export { FirebaseProvider, useFirebase, useFirebaseApp, useFirestore, useAuth } from './provider';
 export { FirebaseClientProvider } from './client-provider';
 export { useCollection } from './firestore/use-collection';

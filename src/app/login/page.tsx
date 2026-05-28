@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState } from "react"
@@ -20,13 +19,18 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false)
 
   const handleGoogleLogin = async () => {
+    if (!auth) {
+      toast({
+        variant: "destructive",
+        title: "Error de Sistema",
+        description: "El servicio de autenticación no está listo. Por favor, refresque la página.",
+      })
+      return
+    }
+
     setLoading(true)
     const provider = new GoogleAuthProvider()
-    
-    // Forzamos la selección de cuenta para evitar errores de sesión previa
-    provider.setCustomParameters({
-      prompt: 'select_account'
-    })
+    provider.setCustomParameters({ prompt: 'select_account' })
 
     try {
       const result = await signInWithPopup(auth, provider)
@@ -35,7 +39,7 @@ export default function LoginPage() {
       if (user.email && ALLOWED_EMAILS.includes(user.email)) {
         toast({
           title: "Acceso Autorizado",
-          description: `Bienvenida, ${user.displayName || 'Andrea'}`,
+          description: `Bienvenida al sistema DNPR, ${user.displayName || 'Andrea'}.`,
         })
         router.push("/admin")
       } else {
@@ -43,15 +47,15 @@ export default function LoginPage() {
         toast({
           variant: "destructive",
           title: "Acceso Denegado",
-          description: "Este correo no está en la lista de personal autorizado para la fase inicial.",
+          description: "Esta cuenta no tiene permisos para acceder al sistema DNPR.",
         })
       }
     } catch (error: any) {
-      console.error("Firebase Login Error:", error)
+      console.error("Login Error:", error)
       toast({
         variant: "destructive",
-        title: "Error de Conexión",
-        description: "Asegúrese de que el dominio esté autorizado en Firebase Console.",
+        title: "Error de Autenticación",
+        description: "No se pudo conectar con Google. Verifique los dominios autorizados en Firebase.",
       })
     } finally {
       setLoading(false)
@@ -59,7 +63,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-100 relative overflow-hidden">
+    <div className="min-h-screen flex items-center justify-center bg-slate-100 relative overflow-hidden font-body">
       <div 
         className="absolute inset-0 z-0 opacity-20 pointer-events-none"
         style={{ 
@@ -71,63 +75,63 @@ export default function LoginPage() {
       
       <div className="absolute top-0 right-0 w-1/2 h-full bg-primary/5 -skew-x-12 translate-x-1/4 z-0" />
 
-      <Card className="w-full max-w-[420px] border-none shadow-[0_20px_50px_rgba(0,0,0,0.15)] z-10 overflow-hidden bg-white/95 backdrop-blur-sm">
+      <Card className="w-full max-w-[420px] border-none shadow-[0_20px_60px_rgba(0,0,0,0.15)] z-10 overflow-hidden bg-white/95 backdrop-blur-sm rounded-3xl">
         <div className="h-2 bg-primary w-full" />
-        <CardHeader className="text-center space-y-6 pt-10 pb-6 px-8">
-          <div className="mx-auto size-20 rounded-3xl flex items-center justify-center bg-white shadow-xl border border-slate-100 overflow-hidden p-2">
+        <CardHeader className="text-center space-y-6 pt-12 pb-6 px-10">
+          <div className="mx-auto size-24 rounded-[2rem] flex items-center justify-center bg-white shadow-2xl border border-slate-100 overflow-hidden p-3 transform transition-transform hover:scale-105">
             {ASSETS.logo ? (
               <img src={ASSETS.logo} alt="IESS Logo" className="size-full object-contain" />
             ) : (
-              <ShieldCheck className="text-primary size-12" />
+              <ShieldCheck className="text-primary size-14" />
             )}
           </div>
-          <div className="space-y-2">
-            <CardTitle className="text-2xl font-black uppercase tracking-tight text-slate-800">
+          <div className="space-y-3">
+            <CardTitle className="text-3xl font-black uppercase tracking-tight text-slate-900 leading-none">
               IESS <span className="text-primary">DNPR</span> FLOW
             </CardTitle>
-            <CardDescription className="font-bold uppercase text-[9px] tracking-[0.2em] text-slate-400">
-              Gestión Ágil de Procesos • Modelo GC-M01
+            <CardDescription className="font-bold uppercase text-[10px] tracking-[0.3em] text-slate-400">
+              AUDITORÍA ÁGIL • MODELO GC-M01
             </CardDescription>
           </div>
         </CardHeader>
         
-        <CardContent className="space-y-8 px-8 pb-10">
-          <div className="bg-slate-50 border border-slate-200 p-5 rounded-2xl flex items-start gap-4">
-            <div className="bg-amber-100 p-2 rounded-lg">
+        <CardContent className="space-y-10 px-10 pb-12">
+          <div className="bg-slate-50 border border-slate-200 p-6 rounded-[1.5rem] flex items-start gap-4 shadow-inner">
+            <div className="bg-amber-100 p-2.5 rounded-xl">
               <AlertCircle className="size-5 text-amber-600 shrink-0" />
             </div>
-            <p className="text-[11px] text-slate-600 leading-relaxed font-semibold">
-              Acceso restringido para personal de la Dirección Nacional de Procesos. Use su cuenta institucional.
+            <p className="text-xs text-slate-600 leading-relaxed font-semibold">
+              Sistema restringido. Solo personal autorizado mediante cuenta institucional @iess.gob.ec puede ingresar.
             </p>
           </div>
 
           <Button 
             onClick={handleGoogleLogin} 
             disabled={loading}
-            className="group w-full h-14 bg-white hover:bg-primary hover:text-white text-slate-700 border-2 border-slate-100 hover:border-primary font-black uppercase text-[10px] tracking-[0.15em] shadow-sm transition-all duration-300 flex items-center justify-center gap-4 rounded-2xl"
+            className="group w-full h-16 bg-white hover:bg-primary hover:text-white text-slate-800 border-2 border-slate-100 hover:border-primary font-black uppercase text-xs tracking-widest shadow-lg transition-all duration-500 flex items-center justify-center gap-5 rounded-[1.5rem]"
           >
             {loading ? (
-              <Loader2 className="size-5 animate-spin" />
+              <Loader2 className="size-6 animate-spin" />
             ) : (
               <>
-                <div className="bg-white p-1 rounded-full shadow-sm group-hover:bg-white">
-                  <svg className="size-5" viewBox="0 0 24 24">
+                <div className="bg-white p-1.5 rounded-full shadow-md group-hover:scale-110 transition-transform">
+                  <svg className="size-6" viewBox="0 0 24 24">
                     <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
                     <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
                     <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
                     <path d="M12 5.38c1.62 0 3.06.56 4.21 1.66l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
                   </svg>
                 </div>
-                <span>Entrar con Google</span>
-                <ArrowRight className="size-4 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
+                <span>Entrar con cuenta Google</span>
+                <ArrowRight className="size-5 opacity-0 -translate-x-4 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300" />
               </>
             )}
           </Button>
         </CardContent>
         
         <div className="py-6 bg-slate-50 border-t flex flex-col items-center gap-2">
-          <p className="text-[8px] font-black text-slate-400 uppercase tracking-[0.3em]">
-            IESS DNPR • Auditoría de Procesos
+          <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.4em]">
+            IESS • DNPR • 2024
           </p>
         </div>
       </Card>

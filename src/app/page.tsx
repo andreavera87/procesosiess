@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useEffect } from "react"
@@ -12,13 +11,12 @@ export default function Home() {
   const router = useRouter()
 
   useEffect(() => {
-    // Cuando Firebase termine de verificar el estado de la sesión
     if (!loading) {
+      // Solo Andrea tiene acceso al panel de administración en esta fase
       if (user && user.email === "andrea.verap@iess.gob.ec") {
-        // Usuario autorizado, va al panel principal
         router.replace("/admin")
       } else {
-        // Sin sesión o no autorizado, va al login
+        // Si no hay usuario o no es Andrea, enviamos al login
         router.replace("/login")
       }
     }
@@ -35,7 +33,7 @@ export default function Home() {
       
       <div className="text-center space-y-2">
         <p className="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400 animate-pulse">
-          Validando Credenciales IESS
+          SISTEMA DNPR • VALIDANDO ACCESO
         </p>
         <div className="flex justify-center gap-1">
           <span className="size-1 bg-primary rounded-full animate-bounce [animation-delay:-0.3s]" />
