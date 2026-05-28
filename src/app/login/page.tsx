@@ -12,7 +12,7 @@ import {
 } from "firebase/auth"
 import { doc, setDoc, serverTimestamp, getDoc } from "firebase/firestore"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { ShieldCheck, AlertCircle, Loader2, Mail, Lock, ArrowRight, Eye, EyeOff, CheckCircle2 } from "lucide-react"
@@ -36,10 +36,8 @@ export default function LoginPage() {
 
   const validateDomain = (email: string) => email.toLowerCase().endsWith("@iess.gob.ec")
 
-  const handleEmailCheck = async (e: React.FormEvent) => {
+  const handleEmailCheck = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!auth || !email) return
-    
     if (!validateDomain(email)) {
       toast({
         variant: "destructive",
@@ -48,9 +46,6 @@ export default function LoginPage() {
       })
       return
     }
-
-    // Por defecto, vamos a intentar el login. 
-    // Si falla porque el usuario no existe, el sistema lo manejará en handleAuth
     setMode("login")
   }
 
@@ -89,100 +84,81 @@ export default function LoginPage() {
     setLoading(true)
     try {
       if (mode === "signup") {
-        const result = await createUserWithEmailAndPassword(auth, email, password)
-        await sendEmailVerification(result.user)
-        
-        // Crear el perfil inicial en Firestore
-        const userRef = doc(db, "usuarios", email.toLowerCase())
-        await setDoc(userRef, {
-          name: email.split('@')[0].replace('.', ' ').toUpperCase(),
-          email: email.toLowerCase(),
-          role: "Analista",
-          status: "ACTIVO",
-          updatedAt: serverTimestamp(),
-          createdAt: serverTimestamp(),
-        })
+        try {
+          const result = await createUserWithEmailAndPassword(auth, email, password)
+          await sendEmailVerification(result.user)
+          
+          const userRef = doc(db, "usuarios", email.toLowerCase())
+          await setDoc(userRef, {
+            name: email.split('@')[0].replace('.', ' ').toUpperCase(),
+            email: email.toLowerCase(),
+            role: "Analista",
+            status: "ACTIVO",
+            updatedAt: serverTimestamp(),
+            createdAt: serverTimestamp(),
+          })
 
-        setMode("verify-pending")
-        toast({
-          title: "Cuenta creada",
-          description: "Verifique su correo institucional para activar el acceso.",
-        })
+          setMode("verify-pending")
+          toast({ title: "Cuenta creada", description: "Verifique su correo para activar el acceso." })
+        } catch (signupError: any) {
+          if (signupError.code === "auth/email-already-in-use") {
+            setMode("login")
+            toast({ title: "Cuenta existente", description: "Iniciando sesión en su cuenta actual..." })
+            const result = await signInWithEmailAndPassword(auth, email, password)
+            await finalizeLogin(result.user.email!)
+          } else {
+            throw signupError
+          }
+        }
       } else {
-        // Intentar Inicio de Sesión
         try {
           const result = await signInWithEmailAndPassword(auth, email, password)
-          
-          if (!result.user.emailVerified) {
-            toast({
-              variant: "destructive",
-              title: "Verificación Pendiente",
-              description: "Por favor revise su correo institucional y confirme su cuenta.",
-            })
-            setMode("verify-pending")
-            return
-          }
-
-          // Asegurar que el perfil existe en Firestore (Auto-sanación)
-          const userRef = doc(db, "usuarios", email.toLowerCase())
-          const userSnap = await getDoc(userRef)
-          if (!userSnap.exists()) {
-            await setDoc(userRef, {
-              name: email.split('@')[0].replace('.', ' ').toUpperCase(),
-              email: email.toLowerCase(),
-              role: "Analista",
-              status: "ACTIVO",
-              updatedAt: serverTimestamp(),
-              createdAt: serverTimestamp(),
-            })
-          }
-
-          toast({ title: "Acceso Exitoso", description: "Bienvenido al sistema DNPR." })
-          router.push("/admin")
+          await finalizeLogin(result.user.email!)
         } catch (loginError: any) {
-          // Si el usuario no existe, cambiamos a modo Registro (SignUp)
           if (loginError.code === "auth/user-not-found" || loginError.code === "auth/invalid-credential") {
-            // Re-intentar como registro si es la primera vez que viene
             if (mode === "login") {
               setMode("signup")
-              toast({
-                title: "Usuario Nuevo Detectado",
-                description: "Defina una contraseña para crear su cuenta institucional.",
-              })
+              toast({ title: "Usuario Nuevo", description: "Defina una clave para crear su cuenta." })
               setLoading(false)
               return
             }
           }
-          throw loginError // Lanzar para el catch general si no es por falta de usuario
+          throw loginError
         }
       }
     } catch (error: any) {
-      console.error(error)
-      let message = "Ocurrió un error inesperado."
+      let message = "Ocurrió un error. Verifique sus datos."
+      if (error.code === "auth/wrong-password") message = "La contraseña es incorrecta."
+      else if (error.code === "auth/weak-password") message = "La clave debe tener al menos 6 caracteres."
       
-      if (error.code === "auth/email-already-in-use") {
-        message = "Este correo ya está registrado. Por favor use su contraseña."
-        setMode("login")
-      } else if (error.code === "auth/wrong-password" || error.code === "auth/invalid-credential") {
-        message = "La contraseña es incorrecta. Verifique sus datos."
-      } else if (error.code === "auth/weak-password") {
-        message = "La contraseña debe ser más segura (mínimo 6 caracteres)."
-      } else if (error.code === "auth/too-many-requests") {
-        message = "Demasiados intentos. Intente más tarde o recupere su clave."
-      }
-      
-      toast({
-        variant: "destructive",
-        title: "Atención",
-        description: message,
-      })
+      toast({ variant: "destructive", title: "Atención", description: message })
     } finally {
       setLoading(false)
     }
   }
 
+  const finalizeLogin = async (userEmail: string) => {
+    if (!db) return
+    const userRef = doc(db, "usuarios", userEmail.toLowerCase())
+    const userSnap = await getDoc(userRef)
+    
+    if (!userSnap.exists()) {
+      await setDoc(userRef, {
+        name: userEmail.split('@')[0].replace('.', ' ').toUpperCase(),
+        email: userEmail.toLowerCase(),
+        role: "Analista",
+        status: "ACTIVO",
+        updatedAt: serverTimestamp(),
+        createdAt: serverTimestamp(),
+      })
+    }
+    
+    toast({ title: "Bienvenido", description: "Acceso exitoso al sistema DNPR." })
+    router.push("/admin")
+  }
+
   const handleDemoMode = () => {
-    toast({ title: "Modo Exploración", description: "Accediendo con datos locales de prueba." })
+    toast({ title: "Modo Exploración", description: "Accediendo con datos de prueba." })
     router.push("/admin")
   }
 
@@ -190,7 +166,6 @@ export default function LoginPage() {
     <div className="min-h-screen flex items-center justify-center bg-slate-100 p-4 font-body">
       <Card className="w-full max-w-[420px] shadow-2xl rounded-3xl overflow-hidden border-none bg-white/95 backdrop-blur-sm">
         <div className="h-2 bg-primary w-full" />
-        
         <CardHeader className="text-center space-y-4 pt-10 pb-6">
           <div className="mx-auto size-20 rounded-2xl flex items-center justify-center bg-white shadow-lg border border-slate-100 p-4">
             <ShieldCheck className="text-primary size-12" />
@@ -209,9 +184,7 @@ export default function LoginPage() {
           {!isFirebaseConfigValid() && (
             <div className="bg-red-50 border border-red-200 p-4 rounded-xl flex items-center gap-3">
               <AlertCircle className="size-5 text-red-600 shrink-0" />
-              <p className="text-[10px] font-bold text-red-700 uppercase">
-                Falta Configuración de Firebase
-              </p>
+              <p className="text-[10px] font-bold text-red-700 uppercase">Falta Configuración de Firebase</p>
             </div>
           )}
 
@@ -223,7 +196,7 @@ export default function LoginPage() {
               <div className="space-y-2">
                 <h3 className="font-black uppercase text-sm tracking-tight">Verificación Enviada</h3>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  Hemos enviado un enlace a <strong>{email}</strong>. Por favor verifique su bandeja de entrada (o SPAM) para activar su cuenta.
+                  Confirme su cuenta en <strong>{email}</strong> para poder ingresar.
                 </p>
               </div>
               <Button variant="outline" className="w-full h-11 text-[10px] font-black uppercase" onClick={() => setMode("login")}>
@@ -281,11 +254,6 @@ export default function LoginPage() {
                       {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                     </button>
                   </div>
-                  {mode === "signup" && (
-                    <p className="text-[9px] text-muted-foreground italic px-1">
-                      * Mínimo 6 caracteres para su cuenta institucional.
-                    </p>
-                  )}
                 </div>
               )}
 
@@ -299,7 +267,7 @@ export default function LoginPage() {
               >
                 {loading ? <Loader2 className="size-5 animate-spin" /> : (
                   <span className="flex items-center gap-2">
-                    {mode === "email-check" ? "Continuar" : mode === "signup" ? "Crear Cuenta" : "Entrar al Sistema"}
+                    {mode === "email-check" ? "Continuar" : mode === "signup" ? "Crear Cuenta" : "Entrar"}
                     <ArrowRight className="size-4" />
                   </span>
                 )}
@@ -312,19 +280,16 @@ export default function LoginPage() {
               </div>
 
               <Button type="button" variant="ghost" onClick={handleDemoMode} className="w-full h-10 text-[9px] font-black uppercase text-slate-400 hover:bg-slate-50">
-                Acceso de Invitado
+                Acceso Invitado
               </Button>
 
               {mode !== "email-check" && (
                 <button 
                   type="button" 
-                  onClick={() => {
-                    setMode("email-check");
-                    setPassword("");
-                  }} 
+                  onClick={() => { setMode("email-check"); setPassword(""); }} 
                   className="w-full text-center text-[10px] font-bold text-primary uppercase hover:underline"
                 >
-                  Usar otro correo institucional
+                  Usar otro correo
                 </button>
               )}
             </form>
