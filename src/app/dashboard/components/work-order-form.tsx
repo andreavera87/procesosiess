@@ -32,6 +32,11 @@ export function WorkOrderForm({ onSuccess }: { onSuccess?: () => void }) {
   })
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    if (!db) {
+      toast({ title: "Error", description: "El servicio no está listo.", variant: "destructive" })
+      return
+    }
+
     setLoading(true)
     try {
       await addDoc(collection(db, "work_orders"), {

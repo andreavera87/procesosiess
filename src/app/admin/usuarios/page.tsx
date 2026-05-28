@@ -1,4 +1,3 @@
-
 "use client"
 
 import { AppSidebar } from "@/components/layout/app-sidebar"
@@ -11,7 +10,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Edit2, Trash2, UserPlus, Search, FileUp, Loader2 } from "lucide-react"
 import { useFirestore, useCollection } from "@/firebase"
-import { collection, query, orderBy, doc, setDoc, serverTimestamp } from "firebase/firestore"
+import { collection, query, orderBy, doc, setDoc, serverTimestamp, Query, DocumentData } from "firebase/firestore"
 import { useMemo, useState, useRef } from "react"
 import { User } from "@/lib/types"
 import { useToast } from "@/hooks/use-toast"
@@ -25,10 +24,19 @@ export default function UsuariosAdminPage() {
   const [isImporting, setIsImporting] = useState(false)
   const [openAdd, setOpenAdd] = useState(false)
   
-  const usuariosQuery = useMemo(() => query(collection(db, "usuarios"), orderBy("updatedAt", "desc")), [db])
+  const usuariosQuery = useMemo(() => {
+    if (!db) return null;
+    return query(collection(db, "usuarios"), orderBy("updatedAt", "desc")) as Query<User, DocumentData>;
+  }, [db])
+  
   const { data: usuarios, loading } = useCollection<User>(usuariosQuery)
 
   const handleBulkUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (!db) {
+      toast({ title: "Error", description: "El servicio no está disponible.", variant: "destructive" })
+      return
+    }
+
     const file = event.target.files?.[0]
     if (!file) return
 
@@ -39,13 +47,11 @@ export default function UsuariosAdminPage() {
         const text = e.target?.result as string
         const lines = text.split('\n').filter(line => line.trim().length > 0)
         
-        // Formato esperado: nombre, correo, rol
         const startIdx = lines[0].toLowerCase().includes('correo') ? 1 : 0
         
         for (let i = startIdx; i < lines.length; i++) {
           const [nombre, correo, rol] = lines[i].split(',').map(s => s.trim())
           if (correo && nombre) {
-            // El correo es el ID del documento
             const userRef = doc(db, "usuarios", correo.toLowerCase())
             await setDoc(userRef, {
               name: nombre,

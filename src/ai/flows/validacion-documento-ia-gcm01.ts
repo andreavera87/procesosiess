@@ -45,6 +45,12 @@ export type ValidacionDocumentoIaGcm01Output = z.infer<
   typeof ValidacionDocumentoIaGcm01OutputSchema
 >;
 
+// Esquema extendido para el prompt interno que incluye las reglas de fase
+const PromptInputSchema = ValidacionDocumentoIaGcm01InputSchema.extend({
+  nombreDocumento: z.string(),
+  instruccionValidacion: z.string(),
+});
+
 // Definición de las reglas de validación para cada fase
 const phaseRules: Record<
   ValidacionDocumentoIaGcm01Input['phase'],
@@ -76,13 +82,13 @@ const phaseRules: Record<
   Aprobado: {
     nombreDocumento: 'Acta de Aprobación Firmada (Formato Página 48)',
     instruccionValidacion:
-      'Verificar estrictamente la presencia de los 3 bloques de firmas: Elaboración: (Administrador / Analista de Procesos), Dirección Técnica: (Director Nacional de Procesos), Aprobación: (Director General del IESS).', // This is a single string but represents multiple checks
+      'Verificar estrictamente la presencia de los 3 bloques de firmas: Elaboración: (Administrador / Analista de Procesos), Dirección Técnica: (Director Nacional de Procesos), Aprobación: (Director General del IESS).',
   },
 };
 
 const promptValidacionDocumentoIaGcm01 = ai.definePrompt({
   name: 'promptValidacionDocumentoIaGcm01',
-  input: { schema: ValidacionDocumentoIaGcm01InputSchema },
+  input: { schema: PromptInputSchema },
   output: { schema: ValidacionDocumentoIaGcm01OutputSchema },
   prompt: `Eres un auditor institucional de procesos estricto para el IESS, especializado en el modelo regulatorio GC-M01.
 Tu tarea es evaluar el documento PDF provisto contra la siguiente regla de validación para la fase '{{{phase}}}'.

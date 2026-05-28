@@ -35,10 +35,13 @@ export function UserForm({ onSuccess }: { onSuccess?: () => void }) {
   })
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    if (!db) {
+      toast({ title: "Error", description: "El servicio no está listo.", variant: "destructive" })
+      return
+    }
+
     setLoading(true)
     try {
-      // Nota: En un entorno real, aquí también deberías crear el usuario en Auth
-      // Pero para este MVP creamos el documento de perfil
       const userRef = doc(db, "users", values.email.replace(".", "_"))
       await setDoc(userRef, {
         ...values,

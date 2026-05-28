@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useForm } from "react-hook-form"
@@ -36,9 +35,13 @@ export function UserForm({ onSuccess }: { onSuccess?: () => void }) {
   })
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    if (!db) {
+      toast({ title: "Error", description: "El servicio de base de datos no está listo.", variant: "destructive" })
+      return
+    }
+
     setLoading(true)
     try {
-      // Usamos el email directamente como el ID del documento
       const userRef = doc(db, "usuarios", values.email.toLowerCase())
       await setDoc(userRef, {
         ...values,
